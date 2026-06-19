@@ -22,7 +22,7 @@
             align-items: center;
             overflow: hidden;
             text-align: center;
-            padding: 20px;
+            padding: 24px;
             font-family: '-apple-system', BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
             transition: background-color 0.8s ease, color 0.8s ease;
             position: relative;
@@ -36,16 +36,16 @@
             flex-direction: column;
             justify-content: center;
             align-items: center;
-            gap: 15px;
-            z-index: 2; /* Sit above the hold indicator background */
+            gap: 12px;
+            z-index: 2;
         }
 
         .prefix {
-            font-size: 1.8rem;
+            font-size: 1.6rem;
             font-weight: 300;
-            letter-spacing: 2px;
+            letter-spacing: 3px;
             text-transform: uppercase;
-            opacity: 0.7;
+            opacity: 0.65;
         }
 
         .adjective-wrapper {
@@ -56,7 +56,7 @@
             align-items: center;
             word-wrap: break-word;
             word-break: break-word;
-            gap: 20px;
+            gap: 16px;
         }
 
         .adjective {
@@ -70,19 +70,40 @@
         }
 
         .emoji-display {
-            font-size: 4.5rem;
+            font-size: 4rem;
             font-weight: bold;
             opacity: 0;
             transform: scale(0.5);
-            transition: opacity 0.6s ease 0.2s, transform 0.6s ease 0.2s;
+            transition: opacity 0.6s ease 0.15s, transform 0.6s ease 0.15s;
+        }
+
+        .action-sentence {
+            font-size: 1.2rem;
+            font-weight: 300;
+            line-height: 1.5;
+            max-width: 85%;
+            margin-top: 10px;
+            opacity: 0;
+            transform: translateY(15px);
+            transition: opacity 0.7s ease 0.3s, transform 0.7s ease 0.3s;
+        }
+
+        /* Target theme-dependent text colors for paler text subheadings */
+        body.theme-dark .action-sentence { color: rgba(255, 255, 255, 0.55); }
+        body.theme-light .action-sentence { color: rgba(0, 0, 0, 0.55); }
+
+        .action-sentence b {
+            font-weight: 700;
+            color: inherit;
+            filter: brightness(1.3);
         }
 
         .visible {
-            opacity: 1;
-            transform: scale(1);
+            opacity: 1 !important;
+            transform: scale(1) translateY(0) !important;
         }
 
-        /* --- PRESS AND HOLD FULL SCREEN PROGRESS RADIAL INDICATOR --- */
+        /* --- PRESS AND HOLD RADIAL UI --- */
         .hold-overlay {
             position: absolute;
             top: 50%;
@@ -116,14 +137,44 @@
             fill: none;
             stroke: var(--glow-primary, #00f0ff);
             stroke-width: 8;
-            stroke-dasharray: 377; /* 2 * PI * r (r=60) -> 2 * 3.14159 * 60 ≈ 377 */
+            stroke-dasharray: 377;
             stroke-dashoffset: 377;
             stroke-linecap: round;
             transition: stroke-dashoffset 0.1s linear, stroke 0.3s ease;
         }
         
         .hold-overlay.success circle.progress {
-            stroke: #39ff14 !important; /* Flash vivid neon green on successful reset trigger */
+            stroke: #39ff14 !important;
+        }
+
+        /* --- CORNER SHARE BUTTON --- */
+        .share-btn {
+            position: absolute;
+            bottom: 24px;
+            right: 24px;
+            background: rgba(128, 128, 128, 0.12);
+            border: 1px solid rgba(128, 128, 128, 0.2);
+            padding: 10px 14px;
+            border-radius: 30px;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            font-size: 0.85rem;
+            font-weight: 600;
+            letter-spacing: 0.5px;
+            z-index: 10;
+            cursor: pointer;
+            transition: transform 0.2s ease, background 0.2s ease;
+            backdrop-filter: blur(4px);
+            -webkit-backdrop-filter: blur(4px);
+        }
+
+        body.theme-dark .share-btn { color: rgba(255,255,255,0.8); }
+        body.theme-light .share-btn { color: rgba(0,0,0,0.8); }
+
+        .share-btn:active {
+            transform: scale(0.92);
+            background: rgba(128, 128, 128, 0.25);
         }
 
         /* --- ANIMATION VARIATIONS --- */
@@ -131,25 +182,19 @@
             0% { text-shadow: 0 0 15px var(--glow-primary), 0 0 30px var(--glow-secondary); }
             100% { text-shadow: 0 0 30px var(--glow-secondary), 0 0 45px var(--glow-primary); color: var(--color-alt); }
         }
-        .anim-pulse {
-            animation: pulseGlow 1.5s infinite alternate ease-in-out;
-        }
+        .anim-pulse { animation: pulseGlow 1.5s infinite alternate ease-in-out; }
 
         @keyframes breatheGlow {
             0%, 100% { text-shadow: 0 0 10px var(--glow-primary); filter: brightness(1); }
             50% { text-shadow: 0 0 35px var(--glow-primary), 0 0 50px var(--glow-secondary); filter: brightness(1.2); }
         }
-        .anim-breathe {
-            animation: breatheGlow 2.5s infinite ease-in-out;
-        }
+        .anim-breathe { animation: breatheGlow 2.5s infinite ease-in-out; }
 
         @keyframes electricVibe {
             0%, 100% { transform: scale(1); text-shadow: 0 0 20px var(--glow-primary); }
             50% { transform: scale(1.04); text-shadow: 0 0 25px var(--glow-secondary); }
         }
-        .anim-vibe {
-            animation: electricVibe 1.8s infinite ease-in-out;
-        }
+        .anim-vibe { animation: electricVibe 1.8s infinite ease-in-out; }
     </style>
 </head>
 <body>
@@ -159,6 +204,7 @@
         <div class="adjective-wrapper">
             <div class="adjective" id="adjective-target"></div>
             <div class="emoji-display" id="emoji-target"></div>
+            <div class="action-sentence" id="action-target"></div>
         </div>
     </div>
 
@@ -169,82 +215,262 @@
         </svg>
     </div>
 
+    <button class="share-btn" id="share-element" aria-label="Teilen">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="18" cy="5" r="3"></circle><circle cx="6" cy="12" r="3"></circle><circle cx="18" cy="19" r="3"></circle><line x1="8.59" y1="13.51" x2="15.42" y2="17.49"></line><line x1="15.41" y1="6.51" x2="8.59" y2="10.49"></line></svg>
+        <span>Teilen</span>
+    </button>
+
     <script>
-        // Array of Adjectives matched cleanly with custom-fit emojis
+        // Full Dataset: Adjective, customized cosmic/birthday vibe emoji, and profound action-sentence
         const dataset = [
-            { w: "abenteuerlich", e: "🤠" }, { w: "achtsam", e: "🧘" }, { w: "akkurat", e: "🎯" }, { w: "aktiv", e: "⚡" }, { w: "ambitioniert", e: "🚀" }, 
-            { w: "angenehm", e: "🍃" }, { w: "anmutig", e: "🦢" }, { w: "anregend", e: "☕" }, { w: "anspruchsvoll", e: "💎" }, { w: "anziehend", e: "🧲" }, 
-            { w: "apart", e: "✨" }, { w: "atemberaubend", e: "🌌" }, { w: "athletisch", e: "🏃‍♂️" }, { w: "attraktiv", e: "🔥" }, { w: "aufgeschlossen", e: "🔓" }, 
-            { w: "aufmerksam", e: "👁️" }, { w: "aufrichtig", e: "🤝" }, { w: "ausgelassen", e: "🎉" }, { w: "außergewöhnlich", e: "🦄" }, { w: "außerordentlich", e: "🌟" },
-            { w: "bedächtig", e: "⏳" }, { w: "bedeutend", e: "👑" }, { w: "beeindruckend", e: "🎬" }, { w: "begeisternd", e: "🙌" }, { w: "beglückend", e: "☀️" }, 
-            { w: "behende", e: "🐈" }, { w: "belebt", e: "💥" }, { w: "berauschend", e: "🌊" }, { w: "berühmt", e: "🏆" }, { w: "besonders", e: "🔮" }, 
-            { w: "besonnen", e: "⛰️" }, { w: "beweglich", e: "🤸" }, { w: "bewundernswert", e: "👏" }, { w: "bezaubernd", e: "🪄" }, { w: "brillant", e: "💎" },
-            { w: "charismatisch", e: "🕶️" }, { w: "charmant", e: "🌹" }, { w: "clever", e: "💡" }, { w: "cool", e: "😎" }, { w: "dufte", e: "🌸" }, 
-            { w: "dynamisch", e: "🏎️" }, { w: "echt", e: "💯" }, { w: "edel", e: "⚜️" }, { w: "ehrlich", e: "🤍" }, { w: "eifrig", e: "🐝" }, 
-            { w: "einfallsreich", e: "🎨" }, { w: "einfühlsam", e: "🤗" }, { w: "einsatzbereit", e: "🛠️" }, { w: "einzigartig", e: "🧩" }, { w: "elegant", e: "🎩" }, 
-            { w: "emotional", e: "❤️" }, { w: "empathisch", e: "🙏" }, { w: "empfehlenswert", e: "⭐" }, { w: "empfindsam", e: "🍃" }, { w: "emsig", e: "🐜" }, 
-            { w: "energiegeladen", e: "🔋" }, { w: "energievoll", e: "⚡" }, { w: "engagiert", e: "🔥" }, { w: "entgegenkommend", e: "👋" }, { w: "entscheidungsfreudig", e: "⚖️" }, 
-            { w: "entspannt", e: "🏖️" }, { w: "entzückend", e: "💖" }, { w: "erfinderisch", e: "🧪" }, { w: "erfrischend", e: "🍋" }, { w: "erhellend", e: "💡" }, 
-            { w: "erstaunlich", e: "🤯" }, { w: "erstklassig", e: "🥇" }, { w: "exact", e: "📐" }, { w: "exklusiv", e: "🥂" }, { w: "experimentierfreudig", e: "⚗️" }, 
-            { w: "extravagant", e: "💅" }, { w: "exzellent", e: "🏆" }, { w: "fabelhaft", e: "🦄" }, { w: "facettenreich", e: "💎" }, { w: "fair", e: "⚖️" }, 
-            { w: "fantasiereich", e: "🧚" }, { w: "fantasievoll", e: "🎨" }, { w: "fantastisch", e: "🌈" }, { w: "faszinierend", e: "🌀" }, { w: "fein", e: "🍷" }, 
-            { w: "feinfühlig", e: "🧸" }, { w: "feinsinnig", e: "🎻" }, { w: "fesselnd", e: "🍿" }, { w: "flexibel", e: "🤸" }, { w: "flink", e: "🐇" }, 
-            { w: "freimütig", e: "🗣️" }, { w: "freudig", e: "🎈" }, { w: "freundlich", e: "😊" }, { w: "friedvoll", e: "🕊️" }, { w: "frisch", e: "❄️" }, 
-            { w: "frohsinnig", e: "☀️" }, { w: "fröhlich", e: "😄" }, { w: "fürsorglich", e: "🏡" }, { w: "furchtlos", e: "🦁" }, { w: "galant", e: "🌹" }, 
-            { w: "geborgen", e: "🛡️" }, { w: "geduldig", e: "🐢" }, { w: "gefühlvoll", e: "💗" }, { w: "geheimnisvoll", e: "🎭" }, { w: "geistreich", e: "🧠" }, 
-            { w: "gelassen", e: "🧘" }, { w: "gescheit", e: "🎓" }, { w: "geschmackvoll", e: "🍽️" }, { w: "gesellig", e: "🍻" }, { w: "gespannt", e: "🏹" }, 
-            { w: "gewinnend", e: "🎰" }, { w: "gewissenhaft", e: "📝" }, { w: "gigantisch", e: "🦕" }, { w: "glänzend", e: "✨" }, { w: "glorreich", e: "⚔️" }, 
-            { w: "glücklich", e: "🍀" }, { w: "grandios", e: "🌟" }, { w: "gravierend", e: "🌋" }, { w: "großartig", e: "🙌" }, { w: "großherzig", e: "🧡" }, 
-            { w: "großzügig", e: "🎁" }, { w: "gründlich", e: "🔍" }, { w: "gütig", e: "👼" }, { w: "harmonisch", e: "☯️" }, { w: "heiter", e: "🌤️" }, 
-            { w: "herzerfrischend", e: "💦" }, { w: "herrlich", e: "🏝️" }, { w: "hervorragend", e: "👏" }, { w: "hilfsbereit", e: "🧯" }, { w: "hingebungsvoll", e: "❤️" }, 
-            { w: "höflich", e: "🙇" }, { w: "hübsch", e: "🥰" }, { w: "humorvoll", e: "😂" }, { w: "ideal", e: "💯" }, { w: "ideenreich", e: "💡" }, 
-            { w: "imponierend", e: "🏛️" }, { w: "individuell", e: "🦓" }, { w: "initiativ", e: "📢" }, { w: "innovativ", e: "🚀" }, { w: "inspirierend", e: "🔮" }, 
-            { w: "instinktiv", e: "🐺" }, { w: "intelligent", e: "🧠" }, { w: "intensiv", e: "🌶️" }, { w: "interessant", e: "🧐" }, { w: "interessiert", e: "📖" }, 
-            { w: "intuitiv", e: "🧿" }, { w: "kameradschaftlich", e: "🤝" }, { w: "keck", e: "😜" }, { w: "klar", e: "🔮" }, { w: "knallig", e: "💥" }, 
-            { w: "kollegial", e: "💼" }, { w: "kommunikativ", e: "🗣️" }, { w: "kompetent", e: "✓" }, { w: "kompromissbereit", e: "🤝" }, { w: "königlich", e: "👑" }, 
-            { w: "kontaktfreudig", e: "📣" }, { w: "konzentriert", e: "🧘" }, { w: "kostbar", e: "💎" }, { w: "kooperativ", e: "🙌" }, { w: "kraftvoll", e: "💪" }, 
-            { w: "kräftig", e: "🏋️" }, { w: "kreativ", e: "🎨" }, { w: "kunstvoll", e: "🎭" }, { w: "lebendig", e: "🌱" }, { w: "lebensfroh", e: "🌻" }, 
-            { w: "lebenslustig", e: "💃" }, { w: "lebhaft", e: "🔥" }, { w: "leidenschaftlich", e: "❤️" }, { w: "leuchtend", e: "🌟" }, { w: "liebenswert", e: "🥰" }, 
-            { w: "liebreizend", e: "🌸" }, { w: "locker", e: "🤙" }, { w: "loyal", e: "🐕" }, { w: "lustig", e: "🎈" }, { w: "lustvoll", e: "🍷" }, 
-            { w: "mächtig", e: "⚡" }, { w: "magisch", e: "🪄" }, { w: "märchenhaft", e: "🏰" }, { w: "maximal", e: "📈" }, { w: "mitfühlend", e: "🫂" }, 
-            { w: "mitreißend", e: "🌊" }, { w: "motivierend", e: "📣" }, { w: "musikalisch", e: "🎵" }, { w: "mutig", e: "🦁" }, { w: "nähesuchend", e: "🤗" }, 
-            { w: "neugierig", e: "👀" }, { w: "oberhammeraffengeil", e: "🦍" }, { w: "optimistisch", e: "📈" }, { w: "offenherzig", e: "❤️" }, { w: "offen", e: "👐" }, 
-            { w: "ordnungsliebend", e: "🗂️" }, { w: "organisiert", e: "📅" }, { w: "packend", e: "🍿" }, { w: "perfekt", e: "👌" }, { w: "persönlich", e: "👤" }, 
-            { w: "pfiffig", e: "🦊" }, { w: "phänomenal", e: "☄️" }, { w: "phantastisch", e: "🌌" }, { w: "phantasievoll", e: "🦄" }, { w: "positiv", e: "➕" }, 
-            { w: "prächtig", e: "🦚" }, { w: "prall", e: "🍒" }, { w: "quicklebendig", e: "⚡" }, { w: "quirlig", e: "🥤" }, { w: "rasant", e: "🏎️" }, 
-            { w: "real", e: "🧱" }, { w: "reich", e: "💰" }, { w: "rein", e: "💧" }, { w: "reizend", e: "✨" }, { w: "ritterlich", e: "🛡️" }, 
-            { w: "riesig", e: "🐳" }, { w: "rücksichtsvoll", e: "🚶" }, { w: "ruhevoll", e: "🕊️" }, { w: "romantisch", e: "🕯️" }, { w: "schön", e: "💖" }, 
-            { w: "schlagfertig", e: "⚡" }, { w: "schnell", e: "🏃" }, { w: "schlau", e: "🦊" }, { w: "schwungvoll", e: "💃" }, { w: "selbstständig", e: "🦅" }, 
-            { w: "selbstlos", e: "🤲" }, { w: "selbstsicher", e: "😎" }, { w: "sensationell", e: "📣" }, { w: "sensible", e: "🌱" }, { w: "smart", e: "📱" }, 
-            { w: "sonnig", e: "☀️" }, { w: "spannend", e: "⚡" }
+            { w: "abenteuerlich", e: "🤠", s: "Die Welt wartet auf deine Entdeckungen. <b>Zieh los und erobere sie!</b>" },
+            { w: "achtsam", e: "🧘", s: "Du spürst das Leben in seiner Tiefe. <b>Atme deine pure Existenz ein.</b>" },
+            { w: "akkurat", e: "🎯", s: "Dein Auge für das Ganze ist perfekt. <b>Bring deine Vision genau ins Ziel!</b>" },
+            { w: "aktiv", e: "⚡", s: "In deinen Adern fließt pure Kraft. <b>Bewege Berge am heutigen Tag!</b>" },
+            { w: "ambitioniert", e: "🚀" , s: "Die Sterne sind dir nicht genug. <b>Flieg höher als jemals zuvor!</b>" },
+            { w: "angenehm", e: "🍃", s: "Deine Präsenz bringt Frieden. <b>Hülle deine Umgebung in Wärme.</b>" },
+            { w: "anmutig", e: "🦢", s: "Du bewegst dich in reiner Eleganz. <b>Zeige der Welt deine Schönheit.</b>" },
+            { w: "anregend", e: "☕", s: "Du zündest Funken in anderen an. <b>Lass deine sprühende Inspiration fliegen!</b>" },
+            { w: "anspruchsvoll", e: "💎", s: "Du nimmst nur das Beste vom Leben. <b>Feiere deine exzellenten Standards!</b>" },
+            { w: "anziehend", e: "🧲", s: "Du bist ein Magnet für das Gute. <b>Zieh das Glück heute magisch an!</b>" },
+            { w: "apart", e: "✨", s: "Deine Einzigartigkeit verzaubert. <b>Strahle in deinem ganz eigenen Licht!</b>" },
+            { w: "atemberaubend", e: "🌌", s: "Ein Meisterwerk kosmischer Kunst. <b>Lass die Welt über dich staunen!</b>" },
+            { w: "athletisch", e: "🏃‍♂️", s: "Dein Körper ist pure lebendige Dynamik. <b>Nutze deine grenzenlose Energie!</b>" },
+            { w: "attraktiv", e: "🔥", s: "Du leuchtest wie ein helles Feuer. <b>Zünde die Begeisterung um dich herum an!</b>" },
+            { w: "aufgeschlossen", e: "🔓", s: "Alle Türen stehen dir heute offen. <b>Tritt ein und nimm dir alles!</b>" },
+            { w: "aufmerksam", e: "👁️", s: "Kein Detail deiner Wunder entgeht dir. <b>Nimm das pure Glück bewusst wahr.</b>" },
+            { w: "aufrichtig", e: "🤝", s: "Deine Wahrheit ist ein starkes Fundament. <b>Steh stolz und unerschütterlich aufrecht!</b>" },
+            { w: "ausgelassen", e: "🎉", s: "Heute ist dein ewiges Fest. <b>Tanze voller Freude durch diesen Tag!</b>" },
+            { w: "außergewöhnlich", e: "🦄", s: "Es gibt dich kein zweites Mal. <b>Zelebriere deine absolute Seltenheit!</b>" },
+            { w: "außerordentlich", e: "🌟", s: "Du übertriffst jede kühne Erwartung. <b>Setze neue Maßstäbe für Größe!</b>" },
+            { w: "bedächtig", e: "⏳", s: "In deiner Ruhe liegt unendliche Macht. <b>Geh deinen Weg mit voller Weisheit.</b>" },
+            { w: "bedeutend", e: "👑", s: "Deine Existenz verändert das Universum. <b>Nimm deinen rechtmäßigen Platz ein!</b>" },
+            { w: "beeindruckend", e: "🎬", s: "Du hinterlässt bleibende Spuren. <b>Lass deine Taten heute laut sprechen!</b>" },
+            { w: "begeisternd", e: "🙌", s: "Du reißt alle Herzen mit dir mit. <b>Trag deine ansteckende Freude voran!</b>" },
+            { w: "beglückend", e: "☀️", s: "Du bist ein Geschenk für die Erde. <b>Schenke der Welt dein Lächeln!</b>" },
+            { w: "behende", e: "🐈", s: "Du nimmst jede Hürde spielend leicht. <b>Spring mutig in dein nächstes Level!</b>" },
+            { w: "belebt", e: "💥", s: "In dir pulsiert das pure, rohe Leben. <b>Lass deine Vitalkraft heute explodieren!</b>" },
+            { w: "berauschend", e: "🌊", s: "Deine Energie reißt Barrieren ein. <b>Fließe unaufhaltsam in deine Freiheit!</b>" },
+            { w: "berühmt", e: "🏆", s: "Du bist der Star deines eigenen Lebens. <b>Genieße deinen großen Applaus!</b>" },
+            { w: "besonders", e: "🔮", s: "Einzigartig geformt, absolut vollkommen. <b>Liebe jedes Detail an dir!</b>" },
+            { w: "besonnen", e: "⛰️", s: "Stürme können dir gar nichts anhaben. <b>Bleibe dein eigener, starker Fels!</b>" },
+            { w: "beweglich", e: "🤸", s: "Du passt dich jedem Fluss perfekt an. <b>Tanz geschmeidig mit dem Schicksal!</b>" },
+            { w: "bewundernswert", e: "👏", s: "Jeder Blick auf dich bringt Respekt. <b>Sei verdammt stolz auf deine Reise!</b>" },
+            { w: "bezaubernd", e: "🪄", s: "Du bringst Magie in den grauen Alltag. <b>Verzaubere deine Welt im Flug!</b>" },
+            { w: "brillant", e: "💎", s: "Dein Geist funkelt unaufhörlich hell. <b>Lass dein Licht ungeniert leuchten!</b>" },
+            { w: "charismatisch", e: "🕶️", s: "Du ziehst Blicke ohne Mühe an. <b>Bezaubere den Raum beim Eintreten!</b>" },
+            { w: "charmant", e: "🌹", s: "Du öffnest Herzen mit Leichtigkeit. <b>Verteile deine Liebe großzügig umher!</b>" },
+            { w: "clever", e: "💡", s: "Kein Problem ist dir gewachsen. <b>Finde die genialste Lösung für dich!</b>" },
+            { w: "cool", e: "😎", s: "Dich bringt absolut nichts aus der Ruhe. <b>Geh deinen Weg lässig und frei!</b>" },
+            { w: "dufte", e: "🌸", s: "Du riechst nach purem Erfolg. <b>Verströme deine wunderbare Energie!</b>" },
+            { w: "dynamisch", e: "🏎️", s: "Nichts kann dein Tempo drosseln. <b>Schalte jetzt in den höchsten Gang!</b>" },
+            { w: "echt", e: "💯", s: "Keine Masken, nur pure Wahrheit. <b>Bleib dir bedingungslos selbst treu!</b>" },
+            { w: "edel", e: "⚜️", s: "In deiner Seele wohnt Würde. <b>Trage deine innere Krone erhobenen Hauptes!</b>" },
+            { w: "ehrlich", e: "🤍", s: "Dein Herz ist ein offenes Buch. <b>Leuchte rein und unbestechlich hell!</b>" },
+            { w: "eifrig", e: "🐝", s: "Deine Hingabe erschafft Imperien. <b>Baue heute an deinen großen Träumen!</b>" },
+            { w: "einfallsreich", e: "🎨", s: "Deine Fantasie kennt keine Grenzen. <b>Erschaffe dein buntes Meisterwerk!</b>" },
+            { w: "einfühlsam", e: "🤗", s: "Du heilst Räume mit deiner Empathie. <b>Schenke heute tiefe Geborgenheit.</b>" },
+            { w: "einsatzbereit", e: "🛠️" , s: "Für dich gibt es kein Aufhalten. <b>Pack es an und mach es großartig!</b>" },
+            { w: "einzigartig", e: "🧩", s: "Das Universum hat dich perfekt designt. <b>Zeige der Welt dein Original!</b>" },
+            { w: "elegant", e: "🎩", s: "Stil ist dein ständiger Begleiter. <b>Schreite majestätisch durch das Leben!</b>" },
+            { w: "emotional", e: "❤️", s: "Deine Gefühle sind deine Superkraft. <b>Fühle alles in voller Intensität!</b>" },
+            { w: "empathisch", e: "🙏", s: "Du verstehst ohne Worte. <b>Verbinde die Herzen der Menschen miteinander.</b>" },
+            { w: "empfehlenswert", e: "⭐", s: "Du bist der Goldstandard für andere. <b>Strahle dein wunderbares Wesen aus!</b>" },
+            { w: "empfindsam", e: "🍃", s: "Du nimmst die feinsten Schwingungen wahr. <b>Beschütze deine kostbare Zartheit.</b>" },
+            { w: "emsig", e: "Ant", s: "Jeder Schritt bringt dich näher ans Ziel. <b>Feiere deine unermüdliche Kraft!</b>" },
+            { w: "energiegeladen", e: "🔋", s: "Dein Akku läuft auf 100 Prozent Kraft. <b>Reiß heute alle Bäume aus!</b>" },
+            { w: "energievoll", e: "⚡", s: "Du bist ein lebendiges Kraftwerk. <b>Setze deine Power jetzt in Taten um!</b>" },
+            { w: "engagiert", e: "🔥", s: "Du brennst lichterloh für deine Ziele. <b>Lass deine Leidenschaft die Welt entzünden!</b>" },
+            { w: "entgegenkommend", e: "👋", s: "Deine offene Hand baut goldene Brücken. <b>Verbinde dich heute mit der Welt!</b>" },
+            { w: "entscheidungsfreudig", e: "⚖️", s: "Du kennst deinen wahren Kurs genau. <b>Bestimme dein Schicksal selbst!</b>" },
+            { w: "entspannt", e: "🏖️", s: "Die Welt dreht sich um dich herum. <b>Lehn dich zurück und genieße es!</b>" },
+            { w: "entzückend", e: "💖", s: "Du zauberst jedem ein Lächeln ins Gesicht. <b>Strahle deine Süße ungehemmt aus!</b>" },
+            { w: "erfinderisch", e: "🧪", s: "Du machst aus Wenig unendlich Viel. <b>Erschaffe neue, ungeahnte Wege!</b>" },
+            { w: "erfrischend", e: "🍋", s: "Wie ein kühler Wind am Sommermorgen. <b>Wecke die müde Welt mit Kraft auf!</b>" },
+            { w: "erhellend", e: "💡", s: "Wo du hingehst, schwindet die Dunkelheit. <b>Bring Licht in finstere Ecken!</b>" },
+            { w: "erstaunlich", e: "🤯", s: "Deine Fähigkeiten sprengen Grenzen. <b>Überrasche dich heute einfach selbst!</b>" },
+            { w: "erstklassig", e: "🥇", s: "Du spielst ganz oben in der Liga. <b>Akzeptiere nichts weniger als Premium!</b>" },
+            { w: "exact", e: "📐", s: "Deine Perfektion erschafft Wunderwerke. <b>Setze deine Pläne fehlerfrei um!</b>" },
+            { w: "exklusiv", e: "🥂", s: "Du bist ein absolut seltener Jahrgang. <b>Zelebriere deinen unschätzbaren Wert!</b>" },
+            { w: "experimentierfreudig", e: "⚗️", s: "Kein Pfad ist dir zu unbekannt. <b>Probiere dich heute völlig neu aus!</b>" },
+            { w: "extravagant", e: "💅", s: "Gewöhnlich war gestern, du bist Kunst. <b>Feiere deinen spektakulären Style!</b>" },
+            { w: "exzellent", e: "🏆", s: "Du bist die reinste Definition von Erfolg. <b>Ernte heute den verdienten Ruhm!</b>" },
+            { w: "fabelhaft", e: "🦄", s: "Wie aus einem wunderbaren Märchenbuch. <b>Erschaffe heute deine eigene Legende!</b>" },
+            { w: "facettenreich", e: "💎", s: "Du schillerst in tausend schönen Farben. <b>Zeige der Welt dein ganzes Spektrum!</b>" },
+            { w: "fair", e: "⚖️", s: "Deine Balance bringt Gerechtigkeit. <b>Sei der Anker in stürmischen Zeiten.</b>" },
+            { w: "fantasiereich", e: "🧚", s: "Deine Träume erschaffen neue Welten. <b>Erwecke deine kühnste Fantasie zum Leben!</b>" },
+            { w: "fantasievoll", e: "🎨", s: "Du malst das Leben kunterbunt an. <b>Mach die graue Welt heute farbig!</b>" },
+            { w: "fantastisch", e: "🌈", s: "Du bist jenseits aller Vorstellungskraft. <b>Glaube an deine eigenen Wunder!</b>" },
+            { w: "faszinierend", e: "🌀", s: "Man kann den Blick nicht von dir wenden. <b>Ziehe alle in deinen Bann!</b>" },
+            { w: "fein", e: "🍷", s: "Erstklassig geschliffen und vollkommen rein. <b>Präsentiere dich stolz der Welt!</b>" },
+            { w: "feinfühlig", e: "🧸", s: "Deine zarte Seele ist ein großes Geschenk. <b>Schenke Trost und tiefe Liebe.</b>" },
+            { w: "feinsinnig", e: "Violin", s: "Du hörst die leiseste Melodie des Lebens. <b>Komponiere heute dein Meisterwerk!</b>" },
+            { w: "fesselnd", e: "🍿", s: "Deine Geschichte zieht jeden mit. <b>Schreibe das nächste glorreiche Kapitel!</b>" },
+            { w: "flexibel", e: "🤸", s: "Du biegst dich, aber brichst niemals. <b>Meistere jede Kurve mit Bravour!</b>" },
+            { w: "flink", e: "🐇", s: "Du bist den Gedanken der anderen voraus. <b>Nutze deinen rasanten Vorsprung!</b>" },
+            { w: "freimütig", e: "🗣️", s: "Deine Stimme spricht pure Freiheit. <b>Sag der Welt laut, wer du bist!</b>" },
+            { w: "freudig", e: "🎈", s: "Ein Funke puren Glücks wohnt in dir. <b>Lass deine Freude heute explodieren!</b>" },
+            { w: "freundlich", e: "😊", s: "Dein Herz öffnet verriegelte Türen. <b>Schenke jedem ein wärmendes Licht.</b>" },
+            { w: "friedvoll", e: "🕊️", s: "Du bist die Oase im wilden Sturm. <b>Strahle deine tiefe Ruhe weit aus.</b>" },
+            { w: "frisch", e: "❄️", s: "Voller neuer Kraft und ohne Ballast. <b>Starte heute komplett neu durch!</b>" },
+            { w: "frohsinnig", e: "☀️", s: "Du trägst die Sonne fest im Herzen. <b>Erhelle das Gemüt deiner Mitmenschen!</b>" },
+            { w: "fröhlich", e: "😄", s: "Dein Lachen bricht jedes dicke Eis. <b>Stecke die Welt mit Heiterkeit an!</b>" },
+            { w: "fürsorglich", e: "🏡", s: "Du bist der sichere Hafen für viele. <b>Vergiss nicht, dich selbst zu nähren!</b>" },
+            { w: "furchtlos", e: "🦁", s: "Keine Angst kann dich jemals stoppen. <b>Brülle deine Löwenkraft in die Nacht!</b>" },
+            { w: "galant", e: "🌹", s: "Ein Kavalier der reinsten Sorte. <b>Erobere die Herzen im Sturm!</b>" },
+            { w: "geborgen", e: "🛡️", s: "Das Universum hält dich sicher im Arm. <b>Geh furchtlos und stark voran!</b>" },
+            { w: "geduldig", e: "🐢", s: "Alles entfaltet sich zur richtigen Zeit. <b>Vertraue dem perfekten Fluss.</b>" },
+            { w: "gefühlvoll", e: "💗", s: "Deine Tiefe ist absolut unerschöpflich. <b>Lass deine Liebe frei fließen!</b>" },
+            { w: "geheimnisvoll", e: "🎭", s: "Du birgst unentdeckte Welten in dir. <b>Bleib spannend und unvorhersehbar!</b>" },
+            { w: "geistreich", e: "🧠", s: "Deine Gedanken blitzen wie Diamanten. <b>Überzeuge den Rest mit deinem Verstand!</b>" },
+            { w: "gelassen", e: "🧘", s: "Die Welt tobt, aber du ruhst in dir. <b>Strahle deine unerschütterliche Mitte aus.</b>" },
+            { w: "gescheit", e: "🎓", s: "Dein Wissen weist dir den perfekten Weg. <b>Treffe heute die klügsten Wahlen!</b>" },
+            { w: "geschmackvoll", e: "🍽️", s: "Alles, was du anfasst, wird schön. <b>Gestalte dein Leben stilvoll!</b>" },
+            { w: "gesellig", e: "🍻", s: "Das Leben feiert sich am besten zusammen. <b>Lass uns die Gläser erheben!</b>" },
+            { w: "gespannt", e: "🏹", s: "Bereit für den großen Absprung nach vorn. <b>Lass den Pfeil fliegen!</b>" },
+            { w: "gewinnend", e: "🎰", s: "Dein Wesen zieht den Hauptgewinn an. <b>Sahne heute ordentlich ab!</b>" },
+            { w: "gewissenhaft", e: "📝", s: "Du baust Fundamente, die ewig halten. <b>Erschaffe bleibende Werte!</b>" },
+            { w: "gigantisch", e: "🦕", s: "Deine Präsenz sprengt jeden Rahmen. <b>Hinterlasse riesige Fußabdrücke!</b>" },
+            { w: "glänzend", e: "✨", s: "Du strahlst heller als die Sonne. <b>Lass dir dein Leuchten niemals nehmen!</b>" },
+            { w: "glorreich", e: "⚔️", s: "Deine Siege sind dir gewiss. <b>Schreite stolz über die Ziellinie!</b>" },
+            { w: "glücklich", e: "🍀", s: "Das Schicksal tanzt nach deiner Pfeife. <b>Greif nach den Sternen!</b>" },
+            { w: "grandios", e: "🌟", s: "Ein absolutes Fest für die Augen. <b>Liebe deine eigene Genialität!</b>" },
+            { w: "gravierend", e: "🌋", s: "Du veränderst den Lauf der Dinge. <b>Nutze deine mächtige Hebelwirkung!</b>" },
+            { w: "großartig", e: "🙌", s: "Du bist vollkommen und wunderbar. <b>Breite deine Flügel aus!</b>" },
+            { w: "großherzig", e: "🧡", s: "Dein Herz hat Platz für die ganze Welt. <b>Strahle pure Wärme aus!</b>" },
+            { w: "großzügig", e: "🎁", s: "Du verschenkst pure Lebensfreude. <b>Das Universum schenkt dir alles zurück!</b>" },
+            { w: "gründlich", e: "🔍", s: "Du durchschaust jedes kleinste Rätsel. <b>Bring die Wahrheit ans Licht!</b>" },
+            { w: "gütig", e: "👼", s: "Deine Milde heilt verletzte Seelen. <b>Sei der Segen für diesen Tag.</b>" },
+            { w: "harmonisch", e: "☯️", s: "Du bist im perfekten Einklang mit allem. <b>Spiele deine Lebensmelodie!</b>" },
+            { w: "heiter", e: "🌤️", s: "Keine Wolke kann dein Gemüt trüben. <b>Bringe Licht in graue Tage!</b>" },
+            { w: "herzerfrischend", e: "💦", s: "Deine Lebendigkeit weckt Tote auf. <b>Begeistere dein Umfeld!</b>" },
+            { w: "herrlich", e: "🏝️", s: "Ein Zustand absoluter Vollkommenheit. <b>Genieße dein wunderbares Sein!</b>" },
+            { w: "hervorragend", e: "👏", s: "Du stichst aus der Masse heraus. <b>Glänze ganz vorne im Scheinwerferlicht!</b>" },
+            { w: "hilfsbereit", e: "🧯", s: "Deine Hand rettet in der Not. <b>Sei stolz auf deine gute Seele!</b>" },
+            { w: "hingebungsvoll", e: "❤️", s: "Du gibst alles mit ganzem Herzen. <b>Erlebe heute die Erfüllung deiner Träume!</b>" },
+            { w: "höflich", e: "🙇", s: "Respekt ist deine Visitenkarte. <b>Gewinne Herzen mit deiner Art!</b>" },
+            { w: "hübsch", e: "🥰", s: "Ein wunderschöner Anblick für die Welt. <b>Strahle von innen heraus!</b>" },
+            { w: "humorvoll", e: "😂", s: "Dein Witz macht das Leben leicht. <b>Lache lauthals über Sorgen!</b>" },
+            { w: "ideal", e: "💯", s: "Genauso wie du bist, bist du richtig. <b>Ändere kein einziges Stück an dir!</b>" },
+            { w: "ideenreich", e: "💡", s: "In deinem Kopf funkeln Geistesblitze. <b>Setze deine Visionen um!</b>" },
+            { w: "imponierend", e: "🏛️", s: "Deine Stärke schüchtert Stürme ein. <b>Stehe unerschütterlich fest!</b>" },
+            { w: "individuell", e: "🦓", s: "Kopien gibt es genug, du bist echt. <b>Feiere deine Extravaganz!</b>" },
+            { w: "initiativ", e: "📢", s: "Du wartest nicht, du machst den Start. <b>Geh mutig den allerersten Schritt!</b>" },
+            { w: "innovativ", e: "🚀", s: "Du gestaltest die Zukunft schon heute. <b>Bringe deine Ideen ins Rollen!</b>" },
+            { w: "inspirierend", e: "🔮", s: "Du weckst schlafende Geister auf. <b>Lass deine Funken überspringen!</b>" },
+            { w: "instinktiv", e: "🐺", s: "Dein Bauchgefühl irrt sich niemals. <b>Vertraue deiner inneren Stimme blind!</b>" },
+            { w: "intelligent", e: "🧠", s: "Dein Verstand ist messerscharf geschliffen. <b>Löse die Rätsel des Lebens spielend!</b>" },
+            { w: "intensiv", e: "🌶️", s: "Du lebst ohne angezogene Handbremse. <b>Spüre das Leben mit jeder Faser!</b>" },
+            { w: "interessant", e: "🧐", s: "Ein Buch, das man verschlingen will. <b>Zeige deine tiefen Geheimnisse!</b>" },
+            { w: "interessiert", e: "📖", s: "Deine Neugier öffnet neue Tore. <b>Entdecke die Wunder um dich herum!</b>" },
+            { w: "intuitiv", e: "🧿", s: "Du siehst Dinge vor allen anderen. <b>Folge deinem magischen Kompass!</b>" },
+            { w: "kameradschaftlich", e: "🤝", s: "Auf dich kann man Imperien bauen. <b>Sei der verlässliche Fels für Freunde!</b>" },
+            { w: "keck", e: "😜", s: "Ein freches Augenzwinkern siegt immer. <b>Fordere das Schicksal heraus!</b>" },
+            { w: "klar", e: "🔮", s: "Dein Fokus schaut durch jeden Nebel. <b>Verfolge deine Ziele schnurgerade!</b>" },
+            { w: "knallig", e: "💥", s: "Du bist unübersehbar und laut bunt. <b>Bringe Farbe in das graue Einerlei!</b>" },
+            { w: "kollegial", e: "💼", s: "Gemeinsam stürmt ihr jeden Gipfel. <b>Feiere das starke Team in dir!</b>" },
+            { w: "kommunikativ", e: "🗣️", s: "Deine Worte bauen Brücken aus Gold. <b>Sprich deine Wahrheit frei aus!</b>" },
+            { w: "kompetent", e: "✓", s: "Niemand macht dir deinen Job nach. <b>Glänze mit deinem Können!</b>" },
+            { w: "kompromissbereit", e: "🤝", s: "Deine Weisheit findet immer Harmonie. <b>Schaffe Frieden, wo du gehst.</b>" },
+            { w: "königlich", e: "👑", s: "Du bist von edelstem Geblüt geformt. <b>Schreite majestätisch durch den Tag!</b>" },
+            { w: "kontaktfreudig", e: "📣", s: "Die Welt will dich unbedingt kennenlernen. <b>Geh raus und vernetze dich!</b>" },
+            { w: "konzentriert", e: "🧘", s: "Nichts lenkt dich vom Ziel ab. <b>Bündele deine Kräfte wie ein Laser!</b>" },
+            { w: "kostbar", e: "💎", s: "Wertvoller als alle Schätze der Erde. <b>Behandle dich wie ein Juwel!</b>" },
+            { w: "kooperativ", e: "🙌", s: "Zusammen seid ihr unschlagbar stark. <b>Erschafft Großes Hand in Hand!</b>" },
+            { w: "kraftvoll", e: "💪", s: "Deine Muskeln der Seele sind stählern. <b>Bewege heute die Welt!</b>" },
+            { w: "kräftig", e: "🏋️", s: "Voller Saft, Schwung und Vitalität. <b>Pack das Leben fest an den Hörnern!</b>" },
+            { w: "kreativ", e: "🎨", s: "Du erschaffst Welten aus dem Nichts. <b>Lass deine Schöpfung frei fließen!</b>" },
+            { w: "kunstvoll", e: "🎭", s: "Jede deiner Bewegungen ist Ästhetik. <b>Präsentiere dein Lebenskunstwerk!</b>" },
+            { w: "lebendig", e: "🌱", s: "In dir tanzt die pure Evolution. <b>Sauge jeden Atemzug tief auf!</b>" },
+            { w: "lebensfroh", e: "🌻", s: "Die pure Lust am Dasein treibt dich. <b>Strahle wie ein Sommerfeld!</b>" },
+            { w: "lebenslustig", e: "💃", s: "Das Leben ist dein persönlicher Tanzsaal. <b>Wirble voller Freude umher!</b>" },
+            { w: "lebhaft", e: "🔥", s: "Du sprühst vor funkelnder Energie. <b>Zünde die Lebenslust der anderen an!</b>" },
+            { w: "leidenschaftlich", e: "❤️", s: "Du brennst ohne Wenn und Aber. <b>Gib dich deinen Träumen ganz hin!</b>" },
+            { w: "leuchtend", e: "🌟", s: "Du bist ein Leuchtfeuer in der Nacht. <b>Weise anderen den sicheren Weg!</b>" },
+            { w: "liebenswert", e: "🥰", s: "Man muss dich einfach tief im Herzen tragen. <b>Überschütte dich selbst mit Liebe!</b>" },
+            { w: "liebreizend", e: "🌸", s: "Deine Zartheit bricht harte Schalen. <b>Strahle deinen sanften Charme aus.</b>" },
+            { w: "locker", e: "🤙", s: "Du nimmst die Wellen, wie sie kommen. <b>Surfe entspannt durch den Alltag!</b>" },
+            { w: "loyal", e: "🐕", s: "Deine Treue ist ein unbezahlbarer Wert. <b>Stehe stolz zu deinen Liebsten!</b>" },
+            { w: "lustig", e: "🎈", s: "Du bringst Leichtigkeit ins schwere Leben. <b>Lass uns zusammen herzlich lachen!</b>" },
+            { w: "lustvoll", e: "🍷", s: "Genieße das Leben mit allen Sinnen. <b>Koste jeden Moment voll aus!</b>" },
+            { w: "mächtig", e: "⚡", s: "Deine Worte verändern das Universum. <b>Nutze deine gewaltige Autorität!</b>" },
+            { w: "magisch", e: "🪄", s: "Wunder geschehen, wo du auftauchst. <b>Zaubere dein Glück herbei!</b>" },
+            { w: "märchenhaft", e: "🏰", s: "Dein Leben schreibt die schönsten Stories. <b>Glaube an dein Happy End!</b>" },
+            { w: "maximal", e: "📈", s: "Halbe Sachen gibt es bei dir nicht. <b>Hol das absolute Maximum heraus!</b>" },
+            { w: "mitfühlend", e: "🫂", s: "Deine Umarmung heilt tiefe Wunden. <b>Sei der sichere Zufluchtsort.</b>" },
+            { w: "mitreißend", e: "🌊", s: "Du bist eine Welle purer Begeisterung. <b>Reiß alle mit in dein Glück!</b>" },
+            { w: "motivierend", e: "📣", s: "Du weckst den Löwen in den Menschen. <b>Treibe dein Umfeld zu Höchstleistungen!</b>" },
+            { w: "musikalisch", e: "🎵", s: "Dein Herz schlägt im Rhythmus des Kosmos. <b>Sing dein eigenes, lautes Lied!</b>" },
+            { w: "mutig", e: "🦁", s: "Du gehst voran, wo andere zaudern. <b>Tritt der Welt furchtlos entgegen!</b>" },
+            { w: "nähesuchend", e: "🤗", s: "Du verbindest Seelen miteinander. <b>Schenke heute tiefe Verbundenheit.</b>" },
+            { w: "neugierig", e: "👀", s: "Hinter jeder Ecke wartet ein Abenteuer. <b>Strecke deine Fühler weit aus!</b>" },
+            { w: "oberhammeraffengeil", e: "🦍", s: "Absolut unschlagbar und extrem genial. <b>Lass die Korken laut knallen!</b>" },
+            { w: "optimistisch", e: "📈", s: "Du siehst das Licht hinter jedem Hügel. <b>Geh voller Vorfreude voran!</b>" },
+            { w: "offenherzig", e: "❤️", s: "Dein Visier ist offen, dein Herz bereit. <b>Empfange die Geschenke des Tages!</b>" },
+            { w: "offen", e: "👐", s: "Bereit für alle Wunder des Kosmos. <b>Lass das Glück ungehindert rein!</b>" },
+            { w: "ordnungsliebend", e: "🗂️", s: "Struktur bringt dir absolute Freiheit. <b>Ordne dein Reich mit Stolz!</b>" },
+            { w: "organisiert", e: "📅", s: "Du hast die Fäden fest in der Hand. <b>Dirigiere dein Leben meisterhaft!</b>" },
+            { w: "packend", e: "🍿", s: "Du fesselst dein Publikum im Nu. <b>Präsentiere deine große Show!</b>" },
+            { w: "perfekt", e: "👌", s: "Kein Fehler weit und breit, pures Design. <b>Genieße deine Vollkommenheit!</b>" },
+            { w: "persönlich", e: "👤", s: "Du gibst den Dingen deine eigene Note. <b>Hinterlasse deinen Fußabdruck!</b>" },
+            { w: "pfiffig", e: "🦊", s: "Dein cleverer Geist trickst jeden aus. <b>Finde den schlauesten Ausweg!</b>" },
+            { w: "phänomenal", e: "☄️", s: "Ein seltenes Ereignis am Firmament. <b>Lass dich gebührend feiern!</b>" },
+            { w: "phantastisch", e: "🌌", s: "Du sprengst die Ketten der Realität. <b>Träume dich ganz nach oben!</b>" },
+            { w: "phantasievoll", e: "🦄", s: "Du siehst Wunder, wo andere grau sehen. <b>Erschaffe Magie im Alltag!</b>" },
+            { w: "positiv", e: "➕", s: "Deine Energie wandelt Blei in Gold. <b>Glaube fest an das große Wohl!</b>" },
+            { w: "prächtig", e: "🦚", s: "Ein königlicher Anblick voller Stolz. <b>Schlage dein schönstes Rad!</b>" },
+            { w: "prall", e: "🍒", s: "Voller Saft, Kraft und prallem Leben. <b>Pflücke die süßesten Früchte!</b>" },
+            { w: "quicklebendig", e: "⚡", s: "Dich kann man einfach nicht stoppen. <b>Sause voller Energie durch das Leben!</b>" },
+            { w: "quirlig", e: "🥤", s: "Voller sprudelnder Ideen und Tatendrang. <b>Wirble den Staub des Alltags auf!</b>" },
+            { w: "rasant", e: "🏎️", s: "Du lässt Zweifel weit hinter dir zurück. <b>Zieh mit Höchstgeschwindigkeit vorbei!</b>" },
+            { w: "real", e: "🧱", s: "Kein Fake, sondern echte Substanz. <b>Stehe fest auf deinem Fundament!</b>" },
+            { w: "reich", e: "💰", s: "Unendliche Schätze wohnen in deiner Seele. <b>Teile deine Fülle mit Stolz!</b>" },
+            { w: "rein", e: "💧", s: "Klar wie ein unberührter Gebirgsbach. <b>Lass deine Seele strahlen!</b>" },
+            { w: "reizend", e: "✨", s: "Dein Charme ist absolut unwiderstehlich. <b>Schenke der Welt dein Licht!</b>" },
+            { w: "ritterlich", e: "🛡️", s: "Du kämpfst edel für das Gute im Leben. <b>Trage dein Banner stolz voran!</b>" },
+            { w: "riesig", e: "🐳", s: "Dein Herz umfasst ganze Galaxien. <b>Denke und handle heute gigantisch!</b>" },
+            { w: "rücksichtsvoll", e: "🚶", s: "Deine Achtsamkeit beschützt andere Seelen. <b>Sei der Segen im Hintergrund.</b>" },
+            { w: "ruhevoll", e: "🕊️", s: "Ein tiefer See absoluter innerer Balance. <b>Strahle deinen Frieden weit aus.</b>" },
+            { w: "romantisch", e: "🕯️", s: "Du siehst die Poesie in jedem Tag. <b>Verzaubere deine Stunden mit Liebe!</b>" },
+            { w: "schön", e: "💖", s: "Ein vollkommenes Wunder der Natur. <b>Liebe dich selbst von ganzem Herzen!</b>" },
+            { w: "schlagfertig", e: "⚡", s: "Deine Antworten sitzen wie Blitze. <b>Gewinne jedes Wortgefecht im Flug!</b>" },
+            { w: "schnell", e: "🏃", s: "Du fliegst deinen Träumen entgegen. <b>Lass den Wind dein Begleiter sein!</b>" },
+            { w: "schlau", e: "🦊", s: "Du durchschaust jedes falsche Spiel. <b>Nutze deine Klugheit meisterhaft!</b>" },
+            { w: "schwungvoll", e: "💃", s: "Du reißt die Welt aus ihrer Trägheit. <b>Bringe Schwung in die Bude!</b>" },
+            { w: "selbstständig", e: "🦅", s: "Frei wie ein Adler am weiten Himmel. <b>Bestimme deinen eigenen Kurs selbst!</b>" },
+            { w: "selbstlos", e: "🤲", s: "Deine Güte beschenkt die ganze Erde. <b>Lass dich reich belohnen!</b>" },
+            { w: "selbstsicher", e: "😎", s: "Du weißt genau, wer du wirklich bist. <b>Tritt stolz ins Rampenlicht vor!</b>" },
+            { w: "sensationell", e: "📣", s: "Ein absolutes Ereignis der Sonderklasse. <b>Lass dich gebührend feiern!</b>" },
+            { w: "sensible", e: "🌱", s: "Du spürst das Gras wachsen. <b>Nutze deine feinen Antennen stolz!</b>" },
+            { w: "smart", e: "📱", s: "Elegant, intelligent und hocheffizient. <b>Meistere dein Leben mit Stil!</b>" },
+            { w: "sonnig", e: "☀️", s: "Deine Wärme vertreibt jeden Schatten. <b>Lass dein Licht hell strahlen!</b>" },
+            { w: "spannend", e: "⚡", s: "Mit dir wird das Leben zum Abenteuer. <b>Fessle die Welt mit deinem Sein!</b>" }
         ];
 
-        // 5 Strong Text/Neon Glow Colors
         const fontColors = [
-            { text: "#00f0ff", alt: "#ff007f", g1: "rgba(0,240,255,0.8)", g2: "rgba(255,0,127,0.5)" },  // Electric Blue
-            { text: "#ff007f", alt: "#00f0ff", g1: "rgba(255,0,127,0.8)", g2: "rgba(0,240,255,0.5)" },  // Neon Pink
-            { text: "#39ff14", alt: "#00f0ff", g1: "rgba(57,255,20,0.8)", g2: "rgba(0,240,255,0.5)" },  // Neon Green
-            { text: "#ffbf00", alt: "#ff007f", g1: "rgba(255,191,0,0.8)", g2: "rgba(255,0,127,0.5)" },  // Amber Neon
-            { text: "#cc00ff", alt: "#00f0ff", g1: "rgba(204,0,255,0.8)", g2: "rgba(0,240,255,0.5)" }   // Cyber Purple
+            { text: "#00f0ff", alt: "#ff007f", g1: "rgba(0,240,255,0.8)", g2: "rgba(255,0,127,0.5)" },
+            { text: "#ff007f", alt: "#00f0ff", g1: "rgba(255,0,127,0.8)", g2: "rgba(0,240,255,0.5)" },
+            { text: "#39ff14", alt: "#00f0ff", g1: "rgba(57,255,20,0.8)", g2: "rgba(0,240,255,0.5)" },
+            { text: "#ffbf00", alt: "#ff007f", g1: "rgba(255,191,0,0.8)", g2: "rgba(255,0,127,0.5)" },
+            { text: "#cc00ff", alt: "#00f0ff", g1: "rgba(204,0,255,0.8)", g2: "rgba(0,240,255,0.5)" }
         ];
 
         const animations = ["anim-pulse", "anim-breathe", "anim-vibe"];
-        const STORAGE_KEY = "motivation_state_v2";
+        const STORAGE_KEY = "motivation_state_v3";
         const ONE_HOUR_MS = 60 * 60 * 1000;
-        const HOLD_DURATION_MS = 3000; // 3 seconds requirement
+        const HOLD_DURATION_MS = 3000;
 
-        // Engine State tracking variables
         let holdTimer = null;
         let holdStartTime = null;
         let progressInterval = null;
-        const totalProgressOffset = 377; // stroke-dasharray
+        const totalProgressOffset = 377;
 
         function getTimelineTheme() {
             const hour = new Date().getHours();
-            if (hour >= 22 || hour < 6) return { bg: "#050508", baseText: "#ffffff" };
-            if (hour >= 6 && hour < 9) return { bg: "#ffdce5", baseText: "#201015" };
-            if (hour >= 9 && hour < 18) return { bg: "#ffffff", baseText: "#111111" };
-            return { bg: "#f4efe2", baseText: "#2b251a" };
+            if (hour >= 22 || hour < 6) return { bg: "#050508", baseText: "#ffffff", class: "theme-dark" };
+            if (hour >= 6 && hour < 9) return { bg: "#ffdce5", baseText: "#201015", class: "theme-light" };
+            if (hour >= 9 && hour < 18) return { bg: "#ffffff", baseText: "#111111", class: "theme-light" };
+            return { bg: "#f4efe2", baseText: "#2b251a", class: "theme-light" };
         }
 
         function getDynamicFontSize(word) {
@@ -255,13 +481,10 @@
         }
 
         function generateNewState() {
-            const randomIdx = Math.floor(Math.random() * dataset.length);
-            const randomColorIdx = Math.floor(Math.random() * fontColors.length);
-            const randomAnimIdx = Math.floor(Math.random() * animations.length);
             return {
-                id: randomIdx,
-                colorId: randomColorIdx,
-                animId: randomAnimIdx,
+                id: Math.floor(Math.random() * dataset.length),
+                colorId: Math.floor(Math.random() * fontColors.length),
+                animId: Math.floor(Math.random() * animations.length),
                 expiresAt: Date.now() + ONE_HOUR_MS
             };
         }
@@ -304,17 +527,19 @@
         function applyState(state) {
             const adjEl = document.getElementById('adjective-target');
             const emojiEl = document.getElementById('emoji-target');
+            const actionEl = document.getElementById('action-target');
             const prefixEl = document.getElementById('prefix-element');
 
-            // Reset visual visibility layout states safely
             adjEl.className = "adjective";
             emojiEl.className = "emoji-display";
+            actionEl.className = "action-sentence";
 
             const item = dataset[state.id];
             const colorConfig = fontColors[state.colorId];
             const animationClass = animations[state.animId];
             const theme = getTimelineTheme();
 
+            document.body.className = theme.class;
             document.body.style.backgroundColor = theme.bg;
             prefixEl.style.color = theme.baseText;
 
@@ -326,12 +551,31 @@
 
             adjEl.textContent = item.w;
             emojiEl.textContent = item.e;
+            actionEl.innerHTML = item.s;
             adjEl.classList.add(animationClass);
 
             setTimeout(() => {
                 adjEl.classList.add('visible');
                 emojiEl.classList.add('visible');
+                actionEl.classList.add('visible');
             }, 50);
+
+            // Bind metadata parameter values to the share element button dynamically
+            document.getElementById('share-element').onclick = (e) => {
+                e.stopPropagation(); // Avoid triggering hold-overlay sequence mechanics
+                
+                // Construct sharing URL using exact IDs for consistent target state delivery
+                const shareUrl = `${window.location.origin}${window.location.pathname}?id=${state.id}&color=${state.colorId}&anim=${state.animId}`;
+                const shareTitle = `Du bist ${item.w}!`;
+                const shareText = `Schau mal, diese Motivation erinnert mich sofort an dich: "Du bist ${item.w.toUpperCase()}" ${item.e}`;
+
+                if (navigator.share) {
+                    navigator.share({ title: shareTitle, text: shareText, url: shareUrl }).catch(() => {});
+                } else {
+                    navigator.clipboard.writeText(shareUrl);
+                    alert("Link kopiert! Sende ihn an jemanden, der heute ein Lächeln verdient.");
+                }
+            };
         }
 
         // --- PRESS AND HOLD HANDLERS ENGINE ---
@@ -339,7 +583,7 @@
         const progressBar = document.getElementById('hold-progress-bar');
 
         function startHold(e) {
-            // Prevent execution context conflicts on URL forced overrides
+            if (e.target.closest('#share-element')) return;
             const params = new URLSearchParams(window.location.search);
             if (params.get('id') !== null) return;
 
@@ -347,7 +591,6 @@
             holdUi.classList.remove('success');
             holdUi.style.opacity = '1';
 
-            // Continuous smooth path updating loop for UI feedback
             progressInterval = setInterval(() => {
                 const elapsed = Date.now() - holdStartTime;
                 const progressPercentage = Math.min(elapsed / HOLD_DURATION_MS, 1);
@@ -355,17 +598,14 @@
                 progressBar.style.strokeDashoffset = offsetPosition;
             }, 50);
 
-            // Trigger action core execution on full completion timeout
             holdTimer = setTimeout(() => {
                 clearInterval(progressInterval);
                 progressBar.style.strokeDashoffset = "0";
                 
-                // Execution Action Block: Wipe storage, regenerate state and update view
                 localStorage.removeItem(STORAGE_KEY);
                 const refreshedState = resolveState();
                 applyState(refreshedState);
 
-                // Success validation notification feedback visual indicator
                 holdUi.classList.add('success');
                 setTimeout(endHold, 600);
             }, HOLD_DURATION_MS);
@@ -382,16 +622,15 @@
             }, 300);
         }
 
-        // Hook combined Event Bindings across Desktop vs Mobile inputs safely
         document.body.addEventListener('mousedown', startHold);
         document.body.addEventListener('mouseup', endHold);
         document.body.addEventListener('mouseleave', endHold);
 
-        document.body.addEventListener('touchstart', (e) => { startHold(e); }, { passive: true });
+        document.body.addEventListener('touchstart', startHold, { passive: true });
         document.body.addEventListener('touchend', endHold, { passive: true });
         document.body.addEventListener('touchcancel', endHold, { passive: true });
 
-        // Initialize display flow automatically
+        // Initialize state engine
         const activeState = resolveState();
         applyState(activeState);
     </script>
