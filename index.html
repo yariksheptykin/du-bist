@@ -26,7 +26,46 @@
             font-family: '-apple-system', BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
             transition: background-color 0.8s ease, color 0.8s ease;
             position: relative;
-            cursor: pointer;
+            overscroll-behavior-y: contain; /* Prevents default browser pull-to-refresh */
+        }
+
+        /* Pull/Scroll Indicator Container */
+        .pull-indicator {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 80px;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            gap: 6px;
+            transform: translateY(-100%);
+            opacity: 0;
+            z-index: 5;
+            pointer-events: none;
+            transition: transform 0.1s linear, opacity 0.1s linear;
+        }
+
+        .pull-indicator svg {
+            width: 24px;
+            height: 24px;
+            transition: transform 0.2s ease;
+        }
+
+        .pull-indicator span {
+            font-size: 0.8rem;
+            font-weight: 600;
+            letter-spacing: 1px;
+            text-transform: uppercase;
+        }
+
+        body.theme-dark .pull-indicator { color: rgba(255, 255, 255, 0.4); stroke: rgba(255, 255, 255, 0.4); }
+        body.theme-light .pull-indicator { color: rgba(0, 0, 0, 0.4); stroke: rgba(0, 0, 0, 0.4); }
+
+        .pull-indicator.ready svg {
+            transform: rotate(180deg); /* Flip arrow when pulled far enough */
         }
 
         .motivate-container {
@@ -38,6 +77,7 @@
             align-items: center;
             gap: 12px;
             z-index: 2;
+            transition: transform 0.1s linear; /* Tracks pull gesture movement */
         }
 
         .prefix {
@@ -88,7 +128,6 @@
             transition: opacity 0.7s ease 0.3s, transform 0.7s ease 0.3s;
         }
 
-        /* Target theme-dependent text colors for paler text subheadings */
         body.theme-dark .action-sentence { color: rgba(255, 255, 255, 0.55); }
         body.theme-light .action-sentence { color: rgba(0, 0, 0, 0.55); }
 
@@ -101,50 +140,6 @@
         .visible {
             opacity: 1 !important;
             transform: scale(1) translateY(0) !important;
-        }
-
-        /* --- PRESS AND HOLD RADIAL UI --- */
-        .hold-overlay {
-            position: absolute;
-            top: 50%;
-            left: 50%;
-            transform: translate(-50%, -50%);
-            width: 140px;
-            height: 140px;
-            border-radius: 50%;
-            display: flex;
-            justify-content: center;
-            align-items: center;
-            pointer-events: none;
-            z-index: 1;
-            opacity: 0;
-            transition: opacity 0.3s ease;
-        }
-        
-        .hold-overlay svg {
-            transform: rotate(-90deg);
-            width: 100%;
-            height: 100%;
-        }
-
-        .hold-overlay circle.bg {
-            fill: none;
-            stroke: rgba(128, 128, 128, 0.15);
-            stroke-width: 8;
-        }
-
-        .hold-overlay circle.progress {
-            fill: none;
-            stroke: var(--glow-primary, #00f0ff);
-            stroke-width: 8;
-            stroke-dasharray: 377;
-            stroke-dashoffset: 377;
-            stroke-linecap: round;
-            transition: stroke-dashoffset 0.1s linear, stroke 0.3s ease;
-        }
-        
-        .hold-overlay.success circle.progress {
-            stroke: #39ff14 !important;
         }
 
         /* --- CORNER SHARE BUTTON --- */
@@ -199,7 +194,12 @@
 </head>
 <body>
 
-    <div class="motivate-container">
+    <div class="pull-indicator" id="pull-ui">
+        <svg fill="none" viewBox="0 0 24 24" stroke-width="2.5"><path stroke-linecap="round" stroke-linejoin="round" d="M19.5 13.5L12 21m0 0l-7.5-7.5M12 21V3" /></svg>
+        <span id="pull-text">Ziehen für Power</span>
+    </div>
+
+    <div class="motivate-container" id="main-container">
         <div class="prefix" id="prefix-element">Du bist</div>
         <div class="adjective-wrapper">
             <div class="adjective" id="adjective-target"></div>
@@ -208,20 +208,12 @@
         </div>
     </div>
 
-    <div class="hold-overlay" id="hold-ui">
-        <svg>
-            <circle class="bg" cx="70" cy="70" r="60"></circle>
-            <circle class="progress" id="hold-progress-bar" cx="70" cy="70" r="60"></circle>
-        </svg>
-    </div>
-
     <button class="share-btn" id="share-element" aria-label="Teilen">
         <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="18" cy="5" r="3"></circle><circle cx="6" cy="12" r="3"></circle><circle cx="18" cy="19" r="3"></circle><line x1="8.59" y1="13.51" x2="15.42" y2="17.49"></line><line x1="15.41" y1="6.51" x2="8.59" y2="10.49"></line></svg>
         <span>Teilen</span>
     </button>
 
     <script>
-        // Full Dataset: Adjective, customized cosmic/birthday vibe emoji, and profound action-sentence
         const dataset = [
             { w: "abenteuerlich", e: "🤠", s: "Die Welt wartet auf deine Entdeckungen. <b>Zieh los und erobere sie!</b>" },
             { w: "achtsam", e: "🧘", s: "Du spürst das Leben in seiner Tiefe. <b>Atme deine pure Existenz ein.</b>" },
@@ -235,7 +227,7 @@
             { w: "anziehend", e: "🧲", s: "Du bist ein Magnet für das Gute. <b>Zieh das Glück heute magisch an!</b>" },
             { w: "apart", e: "✨", s: "Deine Einzigartigkeit verzaubert. <b>Strahle in deinem ganz eigenen Licht!</b>" },
             { w: "atemberaubend", e: "🌌", s: "Ein Meisterwerk kosmischer Kunst. <b>Lass die Welt über dich staunen!</b>" },
-            { w: "athletisch", e: "🏃‍♂️", s: "Dein Körper ist pure lebendige Dynamik. <b>Nutze deine grenzenlose Energie!</b>" },
+            { w: "athletisch", e: "🏃‍♂️", s: "Dein Körper ist pure lebendige Dynamik. <b>Nutze deine grenzenlose... Energie!</b>" },
             { w: "attraktiv", e: "🔥", s: "Du leuchtest wie ein helles Feuer. <b>Zünde die Begeisterung um dich herum an!</b>" },
             { w: "aufgeschlossen", e: "🔓", s: "Alle Türen stehen dir heute offen. <b>Tritt ein und nimm dir alles!</b>" },
             { w: "aufmerksam", e: "👁️", s: "Kein Detail deiner Wunder entgeht dir. <b>Nimm das pure Glück bewusst wahr.</b>" },
@@ -277,7 +269,7 @@
             { w: "empathisch", e: "🙏", s: "Du verstehst ohne Worte. <b>Verbinde die Herzen der Menschen miteinander.</b>" },
             { w: "empfehlenswert", e: "⭐", s: "Du bist der Goldstandard für andere. <b>Strahle dein wunderbares Wesen aus!</b>" },
             { w: "empfindsam", e: "🍃", s: "Du nimmst die feinsten Schwingungen wahr. <b>Beschütze deine kostbare Zartheit.</b>" },
-            { w: "emsig", e: "Ant", s: "Jeder Schritt bringt dich näher ans Ziel. <b>Feiere deine unermüdliche Kraft!</b>" },
+            { w: "emsig", e: "🐜", s: "Jeder Schritt bringt dich näher ans Ziel. <b>Feiere deine unermüdliche Kraft!</b>" },
             { w: "energiegeladen", e: "🔋", s: "Dein Akku läuft auf 100 Prozent Kraft. <b>Reiß heute alle Bäume aus!</b>" },
             { w: "energievoll", e: "⚡", s: "Du bist ein lebendiges Kraftwerk. <b>Setze deine Power jetzt in Taten um!</b>" },
             { w: "engagiert", e: "🔥", s: "Du brennst lichterloh für deine Ziele. <b>Lass deine Leidenschaft die Welt entzünden!</b>" },
@@ -304,15 +296,15 @@
             { w: "faszinierend", e: "🌀", s: "Man kann den Blick nicht von dir wenden. <b>Ziehe alle in deinen Bann!</b>" },
             { w: "fein", e: "🍷", s: "Erstklassig geschliffen und vollkommen rein. <b>Präsentiere dich stolz der Welt!</b>" },
             { w: "feinfühlig", e: "🧸", s: "Deine zarte Seele ist ein großes Geschenk. <b>Schenke Trost und tiefe Liebe.</b>" },
-            { w: "feinsinnig", e: "Violin", s: "Du hörst die leiseste Melodie des Lebens. <b>Komponiere heute dein Meisterwerk!</b>" },
-            { w: "fesselnd", e: "🍿", s: "Deine Geschichte zieht jeden mit. <b>Schreibe das nächste glorreiche Kapitel!</b>" },
+            { w: "feinsinnig", e: "🎻", s: "Du hörst die leiseste Melodie des Lebens. <b>Komponiere heute dein Meisterwerk!</b>" },
+            { w: "fesselnd", e: "🍿", s: "Deine Geschichte zieht jeden mit. <b>Schreite das nächste kapitale Kapitel voran!</b>" },
             { w: "flexibel", e: "🤸", s: "Du biegst dich, aber brichst niemals. <b>Meistere jede Kurve mit Bravour!</b>" },
             { w: "flink", e: "🐇", s: "Du bist den Gedanken der anderen voraus. <b>Nutze deinen rasanten Vorsprung!</b>" },
             { w: "freimütig", e: "🗣️", s: "Deine Stimme spricht pure Freiheit. <b>Sag der Welt laut, wer du bist!</b>" },
             { w: "freudig", e: "🎈", s: "Ein Funke puren Glücks wohnt in dir. <b>Lass deine Freude heute explodieren!</b>" },
             { w: "freundlich", e: "😊", s: "Dein Herz öffnet verriegelte Türen. <b>Schenke jedem ein wärmendes Licht.</b>" },
             { w: "friedvoll", e: "🕊️", s: "Du bist die Oase im wilden Sturm. <b>Strahle deine tiefe Ruhe weit aus.</b>" },
-            { w: "frisch", e: "❄️", s: "Voller neuer Kraft und ohne Ballast. <b>Starte heute komplett neu durch!</b>" },
+            { w: "frisch", e: "❄️", s: "Voller neuen Kraft und ohne Ballast. <b>Starte heute komplett neu durch!</b>" },
             { w: "frohsinnig", e: "☀️", s: "Du trägst die Sonne fest im Herzen. <b>Erhelle das Gemüt deiner Mitmenschen!</b>" },
             { w: "fröhlich", e: "😄", s: "Dein Lachen bricht jedes dicke Eis. <b>Stecke die Welt mit Heiterkeit an!</b>" },
             { w: "fürsorglich", e: "🏡", s: "Du bist der sichere Hafen für viele. <b>Vergiss nicht, dich selbst zu nähren!</b>" },
@@ -386,7 +378,7 @@
             { w: "lebenslustig", e: "💃", s: "Das Leben ist dein persönlicher Tanzsaal. <b>Wirble voller Freude umher!</b>" },
             { w: "lebhaft", e: "🔥", s: "Du sprühst vor funkelnder Energie. <b>Zünde die Lebenslust der anderen an!</b>" },
             { w: "leidenschaftlich", e: "❤️", s: "Du brennst ohne Wenn und Aber. <b>Gib dich deinen Träumen ganz hin!</b>" },
-            { w: "leuchtend", e: "🌟", s: "Du bist ein Leuchtfeuer in der Nacht. <b>Weise anderen den sicheren Weg!</b>" },
+            { w: "leuchtend", e: "🌟", s: "Du bist ein Leuchtfeuer in der Nacht. <b>Weise anderen den sichuren Weg!</b>" },
             { w: "liebenswert", e: "🥰", s: "Man muss dich einfach tief im Herzen tragen. <b>Überschütte dich selbst mit Liebe!</b>" },
             { w: "liebreizend", e: "🌸", s: "Deine Zartheit bricht harte Schalen. <b>Strahle deinen sanften Charme aus.</b>" },
             { w: "locker", e: "🤙", s: "Du nimmst die Wellen, wie sie kommen. <b>Surfe entspannt durch den Alltag!</b>" },
@@ -423,7 +415,7 @@
             { w: "quicklebendig", e: "⚡", s: "Dich kann man einfach nicht stoppen. <b>Sause voller Energie durch das Leben!</b>" },
             { w: "quirlig", e: "🥤", s: "Voller sprudelnder Ideen und Tatendrang. <b>Wirble den Staub des Alltags auf!</b>" },
             { w: "rasant", e: "🏎️", s: "Du lässt Zweifel weit hinter dir zurück. <b>Zieh mit Höchstgeschwindigkeit vorbei!</b>" },
-            { w: "real", e: "🧱", s: "Kein Fake, sondern echte Substanz. <b>Stehe fest auf deinem Fundament!</b>" },
+            { w: "real", e: "🧱", s: "Kein Fake, sondern echte substanz. <b>Stehe fest auf deinem Fundament!</b>" },
             { w: "reich", e: "💰", s: "Unendliche Schätze wohnen in deiner Seele. <b>Teile deine Fülle mit Stolz!</b>" },
             { w: "rein", e: "💧", s: "Klar wie ein unberührter Gebirgsbach. <b>Lass deine Seele strahlen!</b>" },
             { w: "reizend", e: "✨", s: "Dein Charme ist absolut unwiderstehlich. <b>Schenke der Welt dein Licht!</b>" },
@@ -458,12 +450,12 @@
         const animations = ["anim-pulse", "anim-breathe", "anim-vibe"];
         const STORAGE_KEY = "motivation_state_v3";
         const ONE_HOUR_MS = 60 * 60 * 1000;
-        const HOLD_DURATION_MS = 3000;
+        const PULL_THRESHOLD = 70; // Max drag distance pixels to trigger action
 
-        let holdTimer = null;
-        let holdStartTime = null;
-        let progressInterval = null;
-        const totalProgressOffset = 377;
+        let startY = 0;
+        let currentY = 0;
+        let isPulling = false;
+        let hasParams = false;
 
         function getTimelineTheme() {
             const hour = new Date().getHours();
@@ -496,6 +488,7 @@
             const queryAnim = params.get('anim');
 
             if (queryId !== null || queryColor !== null || queryAnim !== null) {
+                hasParams = true;
                 return {
                     id: queryId !== null ? Math.abs(parseInt(queryId)) % dataset.length : 0,
                     colorId: queryColor !== null ? Math.abs(parseInt(queryColor)) % fontColors.length : 0,
@@ -504,6 +497,7 @@
                 };
             }
 
+            hasParams = false;
             let stateJson = localStorage.getItem(STORAGE_KEY);
             let state = null;
 
@@ -560,11 +554,8 @@
                 actionEl.classList.add('visible');
             }, 50);
 
-            // Bind metadata parameter values to the share element button dynamically
             document.getElementById('share-element').onclick = (e) => {
-                e.stopPropagation(); // Avoid triggering hold-overlay sequence mechanics
-                
-                // Construct sharing URL using exact IDs for consistent target state delivery
+                e.stopPropagation();
                 const shareUrl = `${window.location.origin}${window.location.pathname}?id=${state.id}&color=${state.colorId}&anim=${state.animId}`;
                 const shareTitle = `Du bist ${item.w}!`;
                 const shareText = `Schau mal, diese Motivation erinnert mich sofort an dich: "Du bist ${item.w.toUpperCase()}" ${item.e}`;
@@ -578,61 +569,97 @@
             };
         }
 
-        // --- PRESS AND HOLD HANDLERS ENGINE ---
-        const holdUi = document.getElementById('hold-ui');
-        const progressBar = document.getElementById('hold-progress-bar');
+        // --- GESTURE SYSTEM: MOBILE PULL & DESKTOP SCROLL TO REGENERATE ---
+        const pullUi = document.getElementById('pull-ui');
+        const mainContainer = document.getElementById('main-container');
+        const pullText = document.getElementById('pull-text');
 
-        function startHold(e) {
-            if (e.target.closest('#share-element')) return;
-            const params = new URLSearchParams(window.location.search);
-            if (params.get('id') !== null) return;
-
-            holdStartTime = Date.now();
-            holdUi.classList.remove('success');
-            holdUi.style.opacity = '1';
-
-            progressInterval = setInterval(() => {
-                const elapsed = Date.now() - holdStartTime;
-                const progressPercentage = Math.min(elapsed / HOLD_DURATION_MS, 1);
-                const offsetPosition = totalProgressOffset - (progressPercentage * totalProgressOffset);
-                progressBar.style.strokeDashoffset = offsetPosition;
-            }, 50);
-
-            holdTimer = setTimeout(() => {
-                clearInterval(progressInterval);
-                progressBar.style.strokeDashoffset = "0";
-                
+        function triggerRegeneration() {
+            if (hasParams) {
+                // Shared Link behavior: Break away to pure landing root page
+                window.location.href = window.location.origin + window.location.pathname;
+            } else {
+                // Local state behavior: Wipes and instantly spins up new variation
                 localStorage.removeItem(STORAGE_KEY);
-                const refreshedState = resolveState();
-                applyState(refreshedState);
-
-                holdUi.classList.add('success');
-                setTimeout(endHold, 600);
-            }, HOLD_DURATION_MS);
+                applyState(resolveState());
+            }
         }
 
-        function endHold() {
-            clearTimeout(holdTimer);
-            clearInterval(progressInterval);
-            holdUi.style.opacity = '0';
-            setTimeout(() => {
-                if (!holdUi.classList.contains('success')) {
-                    progressBar.style.strokeDashoffset = totalProgressOffset;
-                }
-            }, 300);
+        function updatePullVisuals(distance) {
+            const dragPercent = Math.min(distance / PULL_THRESHOLD, 1);
+            pullUi.style.transform = `translateY(${Math.min(distance - 80, 0)}px)`;
+            pullUi.style.opacity = dragPercent;
+            mainContainer.style.transform = `translateY(${distance * 0.4}px)`;
+
+            if (distance >= PULL_THRESHOLD) {
+                pullUi.classList.add('ready');
+                pullText.textContent = "Loslassen für Power";
+            } else {
+                pullUi.classList.remove('ready');
+                pullText.textContent = "Ziehen für Power";
+            }
         }
 
-        document.body.addEventListener('mousedown', startHold);
-        document.body.addEventListener('mouseup', endHold);
-        document.body.addEventListener('mouseleave', endHold);
+        function resetPullVisuals() {
+            pullUi.style.transform = 'translateY(-100%)';
+            pullUi.style.opacity = '0';
+            mainContainer.style.transform = 'translateY(0px)';
+            pullUi.classList.remove('ready');
+        }
 
-        document.body.addEventListener('touchstart', startHold, { passive: true });
-        document.body.addEventListener('touchend', endHold, { passive: true });
-        document.body.addEventListener('touchcancel', endHold, { passive: true });
+        // Touch Input Tracking (Mobile Pull-To-Refresh)
+        document.body.addEventListener('touchstart', (e) => {
+            startY = e.touches[0].clientY;
+            isPulling = true;
+        }, { passive: true });
 
-        // Initialize state engine
-        const activeState = resolveState();
-        applyState(activeState);
+        document.body.addEventListener('touchmove', (e) => {
+            if (!isPulling) return;
+            currentY = e.touches[0].clientY;
+            const diff = currentY - startY;
+
+            if (diff > 0) {
+                // Apply a mild dampening effect on long tracking stretches
+                const dampenedDiff = Math.pow(diff, 0.85);
+                updatePullVisuals(dampenedDiff);
+            }
+        }, { passive: true });
+
+        document.body.addEventListener('touchend', () => {
+            if (!isPulling) return;
+            isPulling = false;
+            const finalDiff = currentY - startY;
+
+            if (finalDiff >= PULL_THRESHOLD || (pullUi.classList.contains('ready'))) {
+                triggerRegeneration();
+            }
+            resetPullVisuals();
+            startY = 0; currentY = 0;
+        });
+
+        // Wheel Input Tracking (Desktop Scroll-Up past boundary edge)
+        let accumulatedScroll = 0;
+        let scrollResetTimeout;
+
+        document.body.addEventListener('wheel', (e) => {
+            // Check if scrolling up near window ceiling boundary top
+            if (e.deltaY < 0) {
+                accumulatedScroll += Math.abs(e.deltaY);
+                updatePullVisuals(Math.min(accumulatedScroll * 0.3, PULL_THRESHOLD));
+
+                clearTimeout(scrollResetTimeout);
+                scrollResetTimeout = setTimeout(() => {
+                    if (accumulatedScroll * 0.3 >= PULL_THRESHOLD) {
+                        triggerRegeneration();
+                    }
+                    accumulatedScroll = 0;
+                    resetPullVisuals();
+                }, 150);
+            }
+        }, { passive: true });
+
+        // Initialize display configuration flow
+        applyState(resolveState());
     </script>
 </body>
 </html>
