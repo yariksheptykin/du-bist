@@ -24,7 +24,7 @@
             text-align: center;
             padding: 20px;
             font-family: '-apple-system', BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
-            transition: background-color 0.5s ease;
+            transition: background-color 0.8s ease, color 0.8s ease;
         }
 
         .motivate-container {
@@ -34,24 +34,26 @@
             flex-direction: column;
             justify-content: center;
             align-items: center;
-            gap: 10px;
+            gap: 15px;
         }
 
         .prefix {
             font-size: 1.8rem;
             font-weight: 300;
             letter-spacing: 2px;
-            color: rgba(255, 255, 255, 0.7);
             text-transform: uppercase;
+            opacity: 0.7;
         }
 
         .adjective-wrapper {
             width: 100%;
             display: flex;
+            flex-direction: column;
             justify-content: center;
             align-items: center;
             word-wrap: break-word;
             word-break: break-word;
+            gap: 20px;
         }
 
         .adjective {
@@ -64,14 +66,20 @@
             transition: opacity 0.5s ease, transform 0.5s ease;
         }
 
-        .adjective.visible {
+        .emoji-display {
+            font-size: 4.5rem;
+            font-weight: bold; /* Styled bold per requirements */
+            opacity: 0;
+            transform: scale(0.5);
+            transition: opacity 0.6s ease 0.2s, transform 0.6s ease 0.2s;
+        }
+
+        .visible {
             opacity: 1;
             transform: scale(1);
         }
 
         /* --- ANIMATION VARIATIONS --- */
-        
-        /* 1. Pulse Animation */
         @keyframes pulseGlow {
             0% { text-shadow: 0 0 15px var(--glow-primary), 0 0 30px var(--glow-secondary); }
             100% { text-shadow: 0 0 30px var(--glow-secondary), 0 0 45px var(--glow-primary); color: var(--color-alt); }
@@ -80,19 +88,17 @@
             animation: pulseGlow 1.5s infinite alternate ease-in-out;
         }
 
-        /* 2. Breathe Animation */
         @keyframes breatheGlow {
             0%, 100% { text-shadow: 0 0 10px var(--glow-primary); filter: brightness(1); }
-            50% { text-shadow: 0 0 35px var(--glow-primary), 0 0 50px var(--glow-secondary); filter: brightness(1.3); }
+            50% { text-shadow: 0 0 35px var(--glow-primary), 0 0 50px var(--glow-secondary); filter: brightness(1.2); }
         }
         .anim-breathe {
             animation: breatheGlow 2.5s infinite ease-in-out;
         }
 
-        /* 3. Electric Vibe Animation */
         @keyframes electricVibe {
             0%, 100% { transform: scale(1); text-shadow: 0 0 20px var(--glow-primary); }
-            50% { transform: scale(1.03); text-shadow: 0 0 25px var(--glow-secondary); }
+            50% { transform: scale(1.04); text-shadow: 0 0 25px var(--glow-secondary); }
         }
         .anim-vibe {
             animation: electricVibe 1.8s infinite ease-in-out;
@@ -102,67 +108,132 @@
 <body>
 
     <div class="motivate-container">
-        <div class="prefix">Du bist</div>
+        <div class="prefix" id="prefix-element">Du bist</div>
         <div class="adjective-wrapper">
             <div class="adjective" id="adjective-target"></div>
+            <div class="emoji-display" id="emoji-target"></div>
         </div>
     </div>
 
     <script>
-        // Full compiled adjective list from photos
-        const adjectives = [
-            "abenteuerlich", "achtsam", "akkurat", "aktiv", "ambitioniert", "angenehm", "anmutig", "anregend", "anspruchsvoll", "anziehend", "apart", "atemberaubend", "athletisch", "attraktiv", "aufgeschlossen", "aufmerksam", "aufrichtig", "ausgelassen", "außergewöhnlich", "außerordentlich",
-            "bedächtig", "bedeutend", "beeindruckend", "begeisternd", "beglückend", "behende", "belebt", "berauschend", "berühmt", "besonders", "besonnen", "beweglich", "bewundernswert", "bezaubernd", "brillant",
-            "charismatisch", "charmant", "clever", "cool", "dufte", "dynamisch",
-            "echt", "edel", "ehrlich", "eifrig", "einfallsreich", "einfühlsam", "einsatzbereit", "einzigartig", "elegant", "emotional", "empathisch", "empfehlenswert", "empfindsam", "emsig", "energiegeladen", "energievoll",
-            "engagiert", "entgegenkommend", "entscheidungsfreudig", "entspannt", "entzückend", "erfinderisch", "erfrischend", "erhellend", "erstaunlich", "erstklassig", "exact", "exklusiv", "experimentierfreudig", "extravagant", "exzellent",
-            "fabelhaft", "facettenreich", "fair", "fantasiereich", "fantasievoll", "fantastisch", "faszinierend", "fein", "feinfühlig", "feinsinnig", "fesselnd", "flexibel", "flink", "freimütig", "freudig", "freundlich", "friedvoll", "frisch", "frohsinnig", "fröhlich", "fürsorglich", "furchtlos",
-            "galant", "geborgen", "geduldig", "gefühlvoll", "geheimnisvoll", "geistreich", "gelassen", "gescheit", "geschmackvoll", "gesellig", "gespannt", "gewinnend", "gewissenhaft", "gigantisch", "glänzend", "glorreich", "glücklich", "grandios", "gravierend", "großartig", "großherzig", "großzügig", "gründlich", "gütig",
-            "harmonisch", "heiter", "herzerfrischend", "herrlich", "hervorragend", "hilfsbereit", "hingebungsvoll", "höflich", "hübsch", "humorvoll",
-            "ideal", "ideenreich", "imponierend", "individuell", "initiativ", "innovativ", "inspirierend", "instinktiv", "intelligent", "intensiv", "interessant", "interessiert", "intuitiv",
-            "kameradschaftlich", "keck", "klar", "knallig", "kollegial", "kommunikativ", "kompetent", "kompromissbereit", "königlich", "kontaktfreudig", "konzentriert",
-            "kostbar", "kooperativ", "kraftvoll", "kräftig", "kreativ", "kunstvoll",
-            "lebendig", "lebensfroh", "lebenslustig", "lebhaft", "leidenschaftlich", "leuchtend", "liebenswert", "liebreizend", "locker", "loyal", "lustig", "lustvoll",
-            "mächtig", "magisch", "märchenhaft", "maximal", "mitfühlend", "mitreißend", "motivierend", "musikalisch", "mutig",
-            "nähesuchend", "neugierig", "oberhammeraffengeil", "optimistisch", "offenherzig", "offen", "ordnungsliebend", "organisiert",
-            "packend", "perfekt", "persönlich", "pfiffig", "phänomenal", "phantastisch", "phantasievoll", "positiv", "prächtig", "prall",
-            "quicklebendig", "quirlig", "rasant", "real", "reich", "rein", "reizend", "ritterlich", "riesig", "rücksichtsvoll", "ruhevoll", "romantisch",
-            "schön", "schlagfertig", "schnell", "schlau", "schwungvoll", "selbstständig", "selbstlos", "selbstsicher", "sensationell", "sensible", "smart", "sonnig", "spannend"
+        // Array of Adjectives matched cleanly with custom-fit emojis
+        const dataset = [
+            { w: "abenteuerlich", e: "🤠" }, { w: "achtsam", e: "🧘" }, { w: "akkurat", e: "🎯" }, { w: "aktiv", e: "⚡" }, { w: "ambitioniert", e: "🚀" }, 
+            { w: "angenehm", e: "🍃" }, { w: "anmutig", e: "🦢" }, { w: "anregend", e: "☕" }, { w: "anspruchsvoll", e: "💎" }, { w: "anziehend", e: "🧲" }, 
+            { w: "apart", e: "✨" }, { w: "atemberaubend", e: "🌌" }, { w: "athletisch", e: "🏃‍♂️" }, { w: "attraktiv", e: "🔥" }, { w: "aufgeschlossen", e: "🔓" }, 
+            { w: "aufmerksam", e: "👁️" }, { w: "aufrichtig", e: "🤝" }, { w: "ausgelassen", e: "🎉" }, { w: "außergewöhnlich", e: "🦄" }, { w: "außerordentlich", e: "🌟" },
+            { w: "bedächtig", e: "⏳" }, { w: "bedeutend", e: "👑" }, { w: "beeindruckend", e: "🎬" }, { w: "begeisternd", e: "🙌" }, { w: "beglückend", e: "☀️" }, 
+            { w: "behende", e: "🐈" }, { w: "belebt", e: "💥" }, { w: "berauschend", e: "🌊" }, { w: "berühmt", e: "🏆" }, { w: "besonders", e: "🔮" }, 
+            { w: "besonnen", e: "⛰️" }, { w: "beweglich", e: "🤸" }, { w: "bewundernswert", e: "👏" }, { w: "bezaubernd", e: "🪄" }, { w: "brillant", e: "💎" },
+            { w: "charismatisch", e: "🕶️" }, { w: "charmant", e: "🌹" }, { w: "clever", e: "💡" }, { w: "cool", e: "😎" }, { w: "dufte", e: "🌸" }, 
+            { w: "dynamisch", e: "🏎️" }, { w: "echt", e: "💯" }, { w: "edel", e: "⚜️" }, { w: "ehrlich", e: "🤍" }, { w: "eifrig", e: "🐝" }, 
+            { w: "einfallsreich", e: "🎨" }, { w: "einfühlsam", e: "🤗" }, { w: "einsatzbereit", e: "🛠️" }, { w: "einzigartig", e: "🧩" }, { w: "elegant", e: "🎩" }, 
+            { w: "emotional", e: "❤️" }, { w: "empathisch", e: "🙏" }, { w: "empfehlenswert", e: "⭐" }, { w: "empfindsam", e: "🍃" }, { w: "emsig", e: "🐜" }, 
+            { w: "energiegeladen", e: "🔋" }, { w: "energievoll", e: "⚡" }, { w: "engagiert", e: "🔥" }, { w: "entgegenkommend", e: "👋" }, { w: "entscheidungsfreudig", e: "⚖️" }, 
+            { w: "entspannt", e: "🏖️" }, { w: "entzückend", e: "💖" }, { w: "erfinderisch", e: "🧪" }, { w: "erfrischend", e: "🍋" }, { w: "erhellend", e: "💡" }, 
+            { w: "erstaunlich", e: "🤯" }, { w: "erstklassig", e: "🥇" }, { w: "exact", e: "📐" }, { w: "exklusiv", e: "🥂" }, { w: "experimentierfreudig", e: "⚗️" }, 
+            { w: "extravagant", e: "💅" }, { w: "exzellent", e: "🏆" }, { w: "fabelhaft", e: "🦄" }, { w: "facettenreich", e: "💎" }, { w: "fair", e: "⚖️" }, 
+            { w: "fantasiereich", e: "🧚" }, { w: "fantasievoll", e: "🎨" }, { w: "fantastisch", e: "🌈" }, { w: "faszinierend", e: "🌀" }, { w: "fein", e: "🍷" }, 
+            { w: "feinfühlig", e: "🧸" }, { w: "feinsinnig", e: "🎻" }, { w: "fesselnd", e: "🍿" }, { w: "flexibel", e: "🤸" }, { w: "flink", e: "🐇" }, 
+            { w: "freimütig", e: "🗣️" }, { w: "freudig", e: "🎈" }, { w: "freundlich", e: "😊" }, { w: "friedvoll", e: "🕊️" }, { w: "frisch", e: "❄️" }, 
+            { w: "frohsinnig", e: "☀️" }, { w: "fröhlich", e: "😄" }, { w: "fürsorglich", e: "🏡" }, { w: "furchtlos", e: "🦁" }, { w: "galant", e: "🌹" }, 
+            { w: "geborgen", e: "🛡️" }, { w: "geduldig", e: "🐢" }, { w: "gefühlvoll", e: "💗" }, { w: "geheimnisvoll", e: "🎭" }, { w: "geistreich", e: "🧠" }, 
+            { w: "gelassen", e: "🧘" }, { w: "gescheit", e: "🎓" }, { w: "geschmackvoll", e: "🍽️" }, { w: "gesellig", e: "🍻" }, { w: "gespannt", e: "🏹" }, 
+            { w: "gewinnend", e: "🎰" }, { w: "gewissenhaft", e: "📝" }, { w: "gigantisch", e: "🦕" }, { w: "glänzend", e: "✨" }, { w: "glorreich", e: "⚔️" }, 
+            { w: "glücklich", e: "🍀" }, { w: "grandios", e: "🌟" }, { w: "gravierend", e: "🌋" }, { w: "großartig", e: "🙌" }, { w: "großherzig", e: "🧡" }, 
+            { w: "großzügig", e: "🎁" }, { w: "gründlich", e: "🔍" }, { w: "gütig", e: "👼" }, { w: "harmonisch", e: "☯️" }, { w: "heiter", e: "🌤️" }, 
+            { w: "herzerfrischend", e: "💦" }, { w: "herrlich", e: "🏝️" }, { w: "hervorragend", e: "👏" }, { w: "hilfsbereit", e: "🧯" }, { w: "hingebungsvoll", e: "❤️" }, 
+            { w: "höflich", e: "🙇" }, { w: "hübsch", e: "🥰" }, { w: "humorvoll", e: "😂" }, { w: "ideal", e: "💯" }, { w: "ideenreich", e: "💡" }, 
+            { w: "imponierend", e: "🏛️" }, { w: "individuell", e: "🦓" }, { w: "initiativ", e: "📢" }, { w: "innovativ", e: "🚀" }, { w: "inspirierend", e: "🔮" }, 
+            { w: "instinktiv", e: "🐺" }, { w: "intelligent", e: "🧠" }, { w: "intensiv", e: "🌶️" }, { w: "interessant", e: "🧐" }, { w: "interessiert", e: "📖" }, 
+            { w: "intuitiv", e: "🧿" }, { w: "kameradschaftlich", e: "🤝" }, { w: "keck", e: "😜" }, { w: "klar", e: "🔮" }, { w: "knallig", e: "💥" }, 
+            { w: "kollegial", e: "💼" }, { w: "kommunikativ", e: "🗣️" }, { w: "kompetent", e: "✓" }, { w: "kompromissbereit", e: "🤝" }, { w: "königlich", e: "👑" }, 
+            { w: "kontaktfreudig", e: "📣" }, { w: "konzentriert", e: "🧘" }, { w: "kostbar", e: "💎" }, { w: "kooperativ", e: "🙌" }, { w: "kraftvoll", e: "💪" }, 
+            { w: "kräftig", e: "🏋️" }, { w: "kreativ", e: "🎨" }, { w: "kunstvoll", e: "🎭" }, { w: "lebendig", e: "🌱" }, { w: "lebensfroh", e: "🌻" }, 
+            { w: "lebenslustig", e: "💃" }, { w: "lebhaft", e: "🔥" }, { w: "leidenschaftlich", e: "❤️" }, { w: "leuchtend", e: "🌟" }, { w: "liebenswert", e: "🥰" }, 
+            { w: "liebreizend", e: "🌸" }, { w: "locker", e: "🤙" }, { w: "loyal", e: "🐕" }, { w: "lustig", e: "🎈" }, { w: "lustvoll", e: "🍷" }, 
+            { w: "mächtig", e: "⚡" }, { w: "magisch", e: "🪄" }, { w: "märchenhaft", e: "🏰" }, { w: "maximal", e: "📈" }, { w: "mitfühlend", e: "🫂" }, 
+            { w: "mitreißend", e: "🌊" }, { w: "motivierend", e: "📣" }, { w: "musikalisch", e: "🎵" }, { w: "mutig", e: "🦁" }, { w: "nähesuchend", e: "🤗" }, 
+            { w: "neugierig", e: "👀" }, { w: "oberhammeraffengeil", e: "🦍" }, { w: "optimistisch", e: "📈" }, { w: "offenherzig", e: "❤️" }, { w: "offen", e: "👐" }, 
+            { w: "ordnungsliebend", e: "🗂️" }, { w: "organisiert", e: "📅" }, { w: "packend", e: "🍿" }, { w: "perfekt", e: "👌" }, { w: "persönlich", e: "👤" }, 
+            { w: "pfiffig", e: "🦊" }, { w: "phänomenal", e: "☄️" }, { w: "phantastisch", e: "🌌" }, { w: "phantasievoll", e: "🦄" }, { w: "positiv", e: "➕" }, 
+            { w: "prächtig", e: "🦚" }, { w: "prall", e: "🍒" }, { w: "quicklebendig", e: "⚡" }, { w: "quirlig", e: "🥤" }, { w: "rasant", e: "🏎️" }, 
+            { w: "real", e: "🧱" }, { w: "reich", e: "💰" }, { w: "rein", e: "💧" }, { w: "reizend", e: "✨" }, { w: "ritterlich", e: "🛡️" }, 
+            { w: "riesig", e: "🐳" }, { w: "rücksichtsvoll", e: "🚶" }, { w: "ruhevoll", e: "🕊️" }, { w: "romantisch", e: "🕯️" }, { w: "schön", e: "💖" }, 
+            { w: "schlagfertig", e: "⚡" }, { w: "schnell", e: "🏃" }, { w: "schlau", e: "🦊" }, { w: "schwungvoll", e: "💃" }, { w: "selbstständig", e: "🦅" }, 
+            { w: "selbstlos", e: "🤲" }, { w: "selbstsicher", e: "😎" }, { w: "sensationell", e: "📣" }, { w: "sensible", e: "🌱" }, { w: "smart", e: "📱" }, 
+            { w: "sonnig", e: "☀️" }, { w: "spannend", e: "⚡" }
         ];
 
-        // Aesthetic Styling Combos
-        const designPalettes = [
-            { bg: "#06060c", text: "#00f0ff", alt: "#ff007f", glow1: "rgba(0, 240, 255, 0.8)", glow2: "rgba(255, 0, 127, 0.6)" }, // Dark Electric Blue
-            { bg: "#08040a", text: "#ff007f", alt: "#00f0ff", glow1: "rgba(255, 0, 127, 0.8)", glow2: "rgba(0, 240, 255, 0.6)" }, // Dark Neon Pink
-            { bg: "#02090f", text: "#00f0ff", alt: "#00f0ff", glow1: "rgba(0, 240, 255, 0.9)", glow2: "rgba(0, 240, 255, 0.3)" }  // Pure Cyber Cyan
+        // 5 Strong Text/Neon Glow Colors
+        const fontColors = [
+            { text: "#00f0ff", alt: "#ff007f", g1: "rgba(0,240,255,0.8)", g2: "rgba(255,0,127,0.5)" },  // Electric Blue
+            { text: "#ff007f", alt: "#00f0ff", g1: "rgba(255,0,127,0.8)", g2: "rgba(0,240,255,0.5)" },  // Neon Pink
+            { text: "#39ff14", alt: "#00f0ff", g1: "rgba(57,255,20,0.8)", g2: "rgba(0,240,255,0.5)" },  // Neon Green
+            { text: "#ffbf00", alt: "#ff007f", g1: "rgba(255,191,0,0.8)", g2: "rgba(255,0,127,0.5)" },  // Amber Neon
+            { text: "#cc00ff", alt: "#00f0ff", g1: "rgba(204,0,255,0.8)", g2: "rgba(0,240,255,0.5)" }   // Cyber Purple
         ];
 
         const animations = ["anim-pulse", "anim-breathe", "anim-vibe"];
-        const STORAGE_KEY = "motivation_state";
+        const STORAGE_KEY = "motivation_state_v2";
         const ONE_HOUR_MS = 60 * 60 * 1000;
+
+        // Determine Background & Prefix text color solely depending on the time of day
+        function getTimelineTheme() {
+            const hour = new Date().getHours();
+            
+            if (hour >= 22 || hour < 6) {
+                // Night: Black
+                return { bg: "#050508", baseText: "#ffffff" };
+            } else if (hour >= 6 && hour < 9) {
+                // Morning Dawn: Light Pink
+                return { bg: "#ffdce5", baseText: "#201015" };
+            } else if (hour >= 9 && hour < 18) {
+                // Day: White
+                return { bg: "#ffffff", baseText: "#111111" };
+            } else {
+                // Evening Dusk: Beige
+                return { bg: "#f4efe2", baseText: "#2b251a" };
+            }
+        }
 
         function getDynamicFontSize(word) {
             const len = word.length;
-            // Target viewport width units to dynamically scale long text safely on mobile viewports
             if (len > 15) return "9vw"; 
             if (len > 10) return "12vw";
             return "15vw";
         }
 
         function generateNewState() {
-            const randomWord = adjectives[Math.floor(Math.random() * adjectives.length)];
-            const randomPalette = designPalettes[Math.floor(Math.random() * designPalettes.length)];
-            const randomAnim = animations[Math.floor(Math.random() * animations.length)];
+            const randomIdx = Math.floor(Math.random() * dataset.length);
+            const randomColorIdx = Math.floor(Math.random() * fontColors.length);
+            const randomAnimIdx = Math.floor(Math.random() * animations.length);
             
             return {
-                word: randomWord,
-                animation: randomAnim,
-                palette: randomPalette,
+                id: randomIdx,
+                colorId: randomColorIdx,
+                animId: randomAnimIdx,
                 expiresAt: Date.now() + ONE_HOUR_MS
             };
         }
 
-        function loadState() {
+        function resolveState() {
+            // Check for URL overrides first
+            const params = new URLSearchParams(window.location.search);
+            const queryId = params.get('id');
+            const queryColor = params.get('color');
+            const queryAnim = params.get('anim');
+
+            if (queryId !== null || queryColor !== null || queryAnim !== null) {
+                return {
+                    id: queryId !== null ? Math.abs(parseInt(queryId)) % dataset.length : 0,
+                    colorId: queryColor !== null ? Math.abs(parseInt(queryColor)) % fontColors.length : 0,
+                    animId: queryAnim !== null ? Math.abs(parseInt(queryAnim)) % animations.length : 0,
+                    isOverride: true
+                };
+            }
+
+            // Fallback to local storage hourly rotation tracking
             let stateJson = localStorage.getItem(STORAGE_KEY);
             let state = null;
 
@@ -172,9 +243,7 @@
                     if (parsed && parsed.expiresAt && Date.now() < parsed.expiresAt) {
                         state = parsed;
                     }
-                } catch (e) {
-                    state = null;
-                }
+                } catch (e) { state = null; }
             }
 
             if (!state) {
@@ -186,31 +255,43 @@
         }
 
         function applyState(state) {
-            const el = document.getElementById('adjective-target');
-            
-            // Apply Layout & Styles
-            document.body.style.backgroundColor = state.palette.bg;
-            el.style.color = state.palette.text;
-            el.style.fontSize = getDynamicFontSize(state.word);
-            
-            // Pass properties to CSS via Custom Properties
-            el.style.setProperty('--color-alt', state.palette.alt);
-            el.style.setProperty('--glow-primary', state.palette.glow1);
-            el.style.setProperty('--glow-secondary', state.palette.glow2);
-            
-            // Apply text and animations
-            el.textContent = state.word;
-            el.classList.add(state.animation);
-            
-            // Smoothly display after initial configurations
+            const adjEl = document.getElementById('adjective-target');
+            const emojiEl = document.getElementById('emoji-target');
+            const prefixEl = document.getElementById('prefix-element');
+
+            const item = dataset[state.id];
+            const colorConfig = fontColors[state.colorId];
+            const animationClass = animations[state.animId];
+            const theme = getTimelineTheme();
+
+            // Set Background and Static Text Tone
+            document.body.style.backgroundColor = theme.bg;
+            prefixEl.style.color = theme.baseText;
+
+            // Apply targeted Adjective styling configuration
+            adjEl.style.color = colorConfig.text;
+            adjEl.style.fontSize = getDynamicFontSize(item.w);
+            adjEl.style.setProperty('--color-alt', colorConfig.alt);
+            adjEl.style.setProperty('--glow-primary', colorConfig.g1);
+            adjEl.style.setProperty('--glow-secondary', colorConfig.g2);
+
+            // Pop values inside elements
+            adjEl.textContent = item.w;
+            emojiEl.textContent = item.e;
+
+            // Assign Animation Class
+            adjEl.classList.add(animationClass);
+
+            // Trigger screen entry animation sequence
             setTimeout(() => {
-                el.classList.add('visible');
+                adjEl.classList.add('visible');
+                emojiEl.classList.add('visible');
             }, 50);
         }
 
         // Initialize state engine
-        const currentState = loadState();
-        applyState(currentState);
+        const activeState = resolveState();
+        applyState(activeState);
     </script>
 </body>
 </html>
