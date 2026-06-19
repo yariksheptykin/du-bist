@@ -25,6 +25,8 @@
             padding: 20px;
             font-family: '-apple-system', BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
             transition: background-color 0.8s ease, color 0.8s ease;
+            position: relative;
+            cursor: pointer;
         }
 
         .motivate-container {
@@ -35,6 +37,7 @@
             justify-content: center;
             align-items: center;
             gap: 15px;
+            z-index: 2; /* Sit above the hold indicator background */
         }
 
         .prefix {
@@ -68,7 +71,7 @@
 
         .emoji-display {
             font-size: 4.5rem;
-            font-weight: bold; /* Styled bold per requirements */
+            font-weight: bold;
             opacity: 0;
             transform: scale(0.5);
             transition: opacity 0.6s ease 0.2s, transform 0.6s ease 0.2s;
@@ -77,6 +80,50 @@
         .visible {
             opacity: 1;
             transform: scale(1);
+        }
+
+        /* --- PRESS AND HOLD FULL SCREEN PROGRESS RADIAL INDICATOR --- */
+        .hold-overlay {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            width: 140px;
+            height: 140px;
+            border-radius: 50%;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            pointer-events: none;
+            z-index: 1;
+            opacity: 0;
+            transition: opacity 0.3s ease;
+        }
+        
+        .hold-overlay svg {
+            transform: rotate(-90deg);
+            width: 100%;
+            height: 100%;
+        }
+
+        .hold-overlay circle.bg {
+            fill: none;
+            stroke: rgba(128, 128, 128, 0.15);
+            stroke-width: 8;
+        }
+
+        .hold-overlay circle.progress {
+            fill: none;
+            stroke: var(--glow-primary, #00f0ff);
+            stroke-width: 8;
+            stroke-dasharray: 377; /* 2 * PI * r (r=60) -> 2 * 3.14159 * 60 ≈ 377 */
+            stroke-dashoffset: 377;
+            stroke-linecap: round;
+            transition: stroke-dashoffset 0.1s linear, stroke 0.3s ease;
+        }
+        
+        .hold-overlay.success circle.progress {
+            stroke: #39ff14 !important; /* Flash vivid neon green on successful reset trigger */
         }
 
         /* --- ANIMATION VARIATIONS --- */
@@ -113,6 +160,13 @@
             <div class="adjective" id="adjective-target"></div>
             <div class="emoji-display" id="emoji-target"></div>
         </div>
+    </div>
+
+    <div class="hold-overlay" id="hold-ui">
+        <svg>
+            <circle class="bg" cx="70" cy="70" r="60"></circle>
+            <circle class="progress" id="hold-progress-bar" cx="70" cy="70" r="60"></circle>
+        </svg>
     </div>
 
     <script>
@@ -177,24 +231,20 @@
         const animations = ["anim-pulse", "anim-breathe", "anim-vibe"];
         const STORAGE_KEY = "motivation_state_v2";
         const ONE_HOUR_MS = 60 * 60 * 1000;
+        const HOLD_DURATION_MS = 3000; // 3 seconds requirement
 
-        // Determine Background & Prefix text color solely depending on the time of day
+        // Engine State tracking variables
+        let holdTimer = null;
+        let holdStartTime = null;
+        let progressInterval = null;
+        const totalProgressOffset = 377; // stroke-dasharray
+
         function getTimelineTheme() {
             const hour = new Date().getHours();
-            
-            if (hour >= 22 || hour < 6) {
-                // Night: Black
-                return { bg: "#050508", baseText: "#ffffff" };
-            } else if (hour >= 6 && hour < 9) {
-                // Morning Dawn: Light Pink
-                return { bg: "#ffdce5", baseText: "#201015" };
-            } else if (hour >= 9 && hour < 18) {
-                // Day: White
-                return { bg: "#ffffff", baseText: "#111111" };
-            } else {
-                // Evening Dusk: Beige
-                return { bg: "#f4efe2", baseText: "#2b251a" };
-            }
+            if (hour >= 22 || hour < 6) return { bg: "#050508", baseText: "#ffffff" };
+            if (hour >= 6 && hour < 9) return { bg: "#ffdce5", baseText: "#201015" };
+            if (hour >= 9 && hour < 18) return { bg: "#ffffff", baseText: "#111111" };
+            return { bg: "#f4efe2", baseText: "#2b251a" };
         }
 
         function getDynamicFontSize(word) {
@@ -208,7 +258,6 @@
             const randomIdx = Math.floor(Math.random() * dataset.length);
             const randomColorIdx = Math.floor(Math.random() * fontColors.length);
             const randomAnimIdx = Math.floor(Math.random() * animations.length);
-            
             return {
                 id: randomIdx,
                 colorId: randomColorIdx,
@@ -218,7 +267,6 @@
         }
 
         function resolveState() {
-            // Check for URL overrides first
             const params = new URLSearchParams(window.location.search);
             const queryId = params.get('id');
             const queryColor = params.get('color');
@@ -233,7 +281,6 @@
                 };
             }
 
-            // Fallback to local storage hourly rotation tracking
             let stateJson = localStorage.getItem(STORAGE_KEY);
             let state = null;
 
@@ -259,37 +306,92 @@
             const emojiEl = document.getElementById('emoji-target');
             const prefixEl = document.getElementById('prefix-element');
 
+            // Reset visual visibility layout states safely
+            adjEl.className = "adjective";
+            emojiEl.className = "emoji-display";
+
             const item = dataset[state.id];
             const colorConfig = fontColors[state.colorId];
             const animationClass = animations[state.animId];
             const theme = getTimelineTheme();
 
-            // Set Background and Static Text Tone
             document.body.style.backgroundColor = theme.bg;
             prefixEl.style.color = theme.baseText;
 
-            // Apply targeted Adjective styling configuration
             adjEl.style.color = colorConfig.text;
             adjEl.style.fontSize = getDynamicFontSize(item.w);
             adjEl.style.setProperty('--color-alt', colorConfig.alt);
             adjEl.style.setProperty('--glow-primary', colorConfig.g1);
             adjEl.style.setProperty('--glow-secondary', colorConfig.g2);
 
-            // Pop values inside elements
             adjEl.textContent = item.w;
             emojiEl.textContent = item.e;
-
-            // Assign Animation Class
             adjEl.classList.add(animationClass);
 
-            // Trigger screen entry animation sequence
             setTimeout(() => {
                 adjEl.classList.add('visible');
                 emojiEl.classList.add('visible');
             }, 50);
         }
 
-        // Initialize state engine
+        // --- PRESS AND HOLD HANDLERS ENGINE ---
+        const holdUi = document.getElementById('hold-ui');
+        const progressBar = document.getElementById('hold-progress-bar');
+
+        function startHold(e) {
+            // Prevent execution context conflicts on URL forced overrides
+            const params = new URLSearchParams(window.location.search);
+            if (params.get('id') !== null) return;
+
+            holdStartTime = Date.now();
+            holdUi.classList.remove('success');
+            holdUi.style.opacity = '1';
+
+            // Continuous smooth path updating loop for UI feedback
+            progressInterval = setInterval(() => {
+                const elapsed = Date.now() - holdStartTime;
+                const progressPercentage = Math.min(elapsed / HOLD_DURATION_MS, 1);
+                const offsetPosition = totalProgressOffset - (progressPercentage * totalProgressOffset);
+                progressBar.style.strokeDashoffset = offsetPosition;
+            }, 50);
+
+            // Trigger action core execution on full completion timeout
+            holdTimer = setTimeout(() => {
+                clearInterval(progressInterval);
+                progressBar.style.strokeDashoffset = "0";
+                
+                // Execution Action Block: Wipe storage, regenerate state and update view
+                localStorage.removeItem(STORAGE_KEY);
+                const refreshedState = resolveState();
+                applyState(refreshedState);
+
+                // Success validation notification feedback visual indicator
+                holdUi.classList.add('success');
+                setTimeout(endHold, 600);
+            }, HOLD_DURATION_MS);
+        }
+
+        function endHold() {
+            clearTimeout(holdTimer);
+            clearInterval(progressInterval);
+            holdUi.style.opacity = '0';
+            setTimeout(() => {
+                if (!holdUi.classList.contains('success')) {
+                    progressBar.style.strokeDashoffset = totalProgressOffset;
+                }
+            }, 300);
+        }
+
+        // Hook combined Event Bindings across Desktop vs Mobile inputs safely
+        document.body.addEventListener('mousedown', startHold);
+        document.body.addEventListener('mouseup', endHold);
+        document.body.addEventListener('mouseleave', endHold);
+
+        document.body.addEventListener('touchstart', (e) => { startHold(e); }, { passive: true });
+        document.body.addEventListener('touchend', endHold, { passive: true });
+        document.body.addEventListener('touchcancel', endHold, { passive: true });
+
+        // Initialize display flow automatically
         const activeState = resolveState();
         applyState(activeState);
     </script>
